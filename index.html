@@ -13,6 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#07142e;--bg2:#0b1f45;--card:#0e2650;--card2:#123064;--ink:#f2f6ff;--mut:#a9bde0;--line:#27498c;--acc:#7dd3fc;--vio:#a78bfa;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#16407f}
 html[data-theme="light"]{--bg:#eaf1ff;--bg2:#dbe8ff;--card:#ffffff;--card2:#eef4ff;--ink:#0b1f45;--mut:#47608f;--line:#b9cdf2;--acc:#0369a1;--vio:#7c3aed;--pink:#db2777;--grn:#047857;--red:#be123c;--amb:#b45309;--btn:#dbeafe}
+html,body{overscroll-behavior-y:none}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);color:var(--ink);padding-bottom:96px}
 body.largetext{font-size:18px}
 a{color:var(--acc)}button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:10px 14px;cursor:pointer}
@@ -83,9 +84,11 @@ nav button{flex:1;border:0;background:transparent;border-radius:16px;font-weight
 nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
 .tab{display:none}.tab.on{display:block}
 .dots{font-size:18px;letter-spacing:3px}.dotr{color:var(--grn)}.dotw{color:var(--red)}
-#pullorb{position:fixed;top:-70px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;z-index:60;background:radial-gradient(circle at 32% 28%,#fff 0 6%,#bae6fd 14%,#38bdf8 34%,#818cf8 58%,#7c3aed 82%,#2e1065);box-shadow:0 0 28px #38bdf8aa;pointer-events:none}
-#pullorb.spin{animation:spin .7s linear infinite}
-@keyframes spin{to{transform:translateX(-50%) rotate(360deg)}}
+#pullorb{position:fixed;top:-70px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;z-index:60;opacity:0;background:radial-gradient(circle at 32% 28%,#fff 0 6%,#bae6fd 14%,#38bdf8 34%,#818cf8 58%,#7c3aed 82%,#2e1065);box-shadow:0 0 28px #38bdf8aa,inset -8px -10px 18px #0009;pointer-events:none;will-change:top,transform,opacity}
+#pullorb.settle{transition:top .28s ease,opacity .28s ease}
+#pullorb.ready{box-shadow:0 0 0 3px #7dd3fc,0 0 38px #38bdf8dd,inset -8px -10px 18px #0009}
+#pullorb.spin{animation:pullspin .7s linear infinite}
+@keyframes pullspin{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
 .widget{max-width:340px;margin:0 auto;text-align:center;background:linear-gradient(145deg,#0b1f45,#123064);color:#f2f6ff;border:1px solid #27498c;border-radius:28px;padding:18px}
 .widget .orbmini{margin:0 auto 8px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:800;display:none;z-index:70}
@@ -322,10 +325,10 @@ function wsKraken(){try{const ws=new WebSocket('wss://ws.kraken.com/v2');
  ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD']}}));
  ws.onmessage=e=>{try{const m=JSON.parse(e.data);const d=m.data&&m.data[0];if(d&&d.last){S.kr=+d.last;if(Date.now()-S.spotT>1500)acceptSpot(+d.last,'Kraken live')}}catch(_){}};
  ws.onclose=()=>setTimeout(wsKraken,4000);ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){}}
-async function pollSpot(){try{const r=await Promise.race([
+async function pollSpot(force){try{const r=await Promise.race([
   jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(d=>+d.price),
   jget('https://api.kraken.com/0/public/Ticker?pair=XBTUSD').then(d=>+Object.values(d.result)[0].c[0])]);
-  if(Date.now()-S.spotT>1200)acceptSpot(r,'REST')}catch(e){}}
+  if(force||Date.now()-S.spotT>1200)acceptSpot(r,'REST')}catch(e){}}
 let candleBusy=false;
 async function pollCandles(){if(candleBusy)return;candleBusy=true;try{
  const rows=await jget('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60');
@@ -343,7 +346,8 @@ async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
  ms.sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
  const now=Date.now();S.mkt=ms.find(m=>new Date(m.close_time)>now)||ms[0]||null;S.mktT=Date.now();
  }catch(e){}}
-function refreshAll(){pollSpot();pollCandles();pollTape();pollMarket();render()}
+async function refreshAll(){render();
+ await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket()]);render()}
 /* ---- window + target ---- */
 function windowInfo(now){const start=Math.floor(now/900000)*900000;return{start,end:start+900000,key:String(start),
  label:new Date(start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'–'+
@@ -715,15 +719,41 @@ function setWidgetSize(m){store.set('orbWidgetSize',m);
  $('wExtra').hidden=m!=='medium';document.querySelector('.widget').style.maxWidth=m==='medium'?'460px':'340px'}
 $('wSmall').onclick=()=>setWidgetSize('small');$('wMed').onclick=()=>setWidgetSize('medium');
 setWidgetSize(store.get('orbWidgetSize','small'));
-/* pull to refresh: spinning orb, no words */
-let pullY=null;const pullEl=$('pullorb');
-addEventListener('touchstart',e=>{if(scrollY<=0)pullY=e.touches[0].clientY},{passive:true});
-addEventListener('touchmove',e=>{if(pullY==null)return;const d=e.touches[0].clientY-pullY;
- if(d>0){pullEl.style.top=Math.min(90,-70+d*.7)+'px';pullEl.style.transform='translateX(-50%) rotate('+(d*2)+'deg)'}},{passive:true});
-addEventListener('touchend',e=>{if(pullY==null)return;const d=e.changedTouches[0].clientY-pullY;pullY=null;
- if(d>110){pullEl.classList.add('spin');pullEl.style.top='24px';refreshAll();
-  setTimeout(()=>{pullEl.classList.remove('spin');pullEl.style.top='-70px'},900)}
- else pullEl.style.top='-70px'},{passive:true});
+/* pull to refresh: spinning orb only, no words; refreshes every feed */
+const pullEl=$('pullorb'),PULL_AT=110;
+let pullId=null,pullX=0,pullY=0,pullDy=0,pullReady=false,pullBusy=false;
+function pullHide(){pullEl.classList.add('settle');pullEl.classList.remove('ready','spin');
+ pullEl.style.top='-70px';pullEl.style.opacity='0';
+ setTimeout(()=>{pullEl.classList.remove('settle');pullEl.style.transform='translateX(-50%)'},300)}
+addEventListener('touchstart',e=>{if(pullBusy||e.touches.length!==1||scrollY>0)return;
+ pullId=e.touches[0].identifier;pullX=e.touches[0].clientX;pullY=e.touches[0].clientY;
+ pullDy=0;pullReady=false;pullEl.classList.remove('settle','ready','spin')},{passive:true});
+addEventListener('touchmove',e=>{if(pullId==null||pullBusy)return;
+ const t=[...e.touches].find(t=>t.identifier===pullId);if(!t)return;
+ const dy=t.clientY-pullY,dx=t.clientX-pullX;
+ if(dy<=0){pullDy=0;pullEl.style.top='-70px';pullEl.style.opacity='0';return}
+ if(dy<10||dy<Math.abs(dx))return;
+ e.preventDefault(); /* claim the gesture: no native overscroll/reload */
+ pullDy=dy;const p=Math.min(dy/PULL_AT,1);
+ pullEl.style.top=(-70+p*94)+'px'; /* settles at 24px, below the notch */
+ pullEl.style.opacity=String(.35+.65*p);
+ pullEl.style.transform='translateX(-50%) rotate('+(dy*2.2)+'deg) scale('+(.7+.3*p)+')';
+ const ready=dy>=PULL_AT;
+ if(ready&&!pullReady&&S.haptics&&navigator.vibrate)navigator.vibrate(15);
+ pullReady=ready;pullEl.classList.toggle('ready',ready)},{passive:false});
+async function pullEnd(e,cancelled){if(pullId==null)return;
+ if(![...e.changedTouches].some(t=>t.identifier===pullId))return;
+ const go=pullReady&&!cancelled;pullId=null;pullDy=0;pullReady=false;
+ if(!go){pullHide();return}
+ pullBusy=true;pullEl.classList.add('settle','spin');pullEl.classList.remove('ready');
+ pullEl.style.top='24px';pullEl.style.opacity='1';pullEl.style.transform='translateX(-50%)';
+ const t0=Date.now();
+ try{await refreshAll()}catch(_){}
+ const wait=700-(Date.now()-t0); /* let the orb visibly spin */
+ if(wait>0)await new Promise(r=>setTimeout(r,wait));
+ pullHide();pullBusy=false}
+addEventListener('touchend',e=>pullEnd(e,false),{passive:true});
+addEventListener('touchcancel',e=>pullEnd(e,true),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});
 addEventListener('online',refreshAll);
 addEventListener('resize',()=>render());
