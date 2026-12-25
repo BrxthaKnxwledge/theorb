@@ -147,7 +147,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <div class="mut small" id="cones">50% cone — · 80% cone —</div>
   <div class="grid2" style="margin-top:14px;text-align:left">
    <div class="tile"><div class="k">BTC spot</div><div class="v" id="spot">—</div><div class="n" id="spotage">—</div></div>
-   <div class="tile"><div class="k">Target</div><div class="v" id="target">—</div><div class="n" id="targetnote">window-open estimate</div></div>
+   <div class="tile"><div class="k">Target</div><div class="v" id="target">—</div><div class="n" id="targetnote">Kalshi floor_strike</div></div>
    <div class="tile"><div class="k">Distance</div><div class="v" id="distance">—</div><div class="n" id="distnote">—</div></div>
    <div class="tile"><div class="k">Paper call</div><div class="v" id="papercall">—</div><div class="n">hypothetical only · no orders</div></div>
   </div>
@@ -215,7 +215,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <div class="rows" id="chartrows" style="margin-top:10px"></div></div></details>
 
   <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner"><div class="rows" id="evrows"></div>
-   <p class="small mut">The Orb's record starts the day it first runs on this device. First-seen call per window is kept and graded against the target estimate at close (tie = UP). Windows never seen are counted as not recorded — never backfilled, never borrowed from another bot. Estimates are labeled estimates; official settlement is the final word.</p></div></details>
+   <p class="small mut">The Orb's record starts the day it first runs on this device. First-seen call per window is kept and graded against the exact Kalshi floor_strike recorded for that window, using the last spot seen near close (tie = UP). Windows never seen are counted as not recorded — never backfilled, never borrowed from another bot. Official settlement is the final word.</p></div></details>
  </div>
 </section>
 
@@ -260,8 +260,8 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <p class="small mut">One tap makes a clean card: orb, side, exact %, forecast end, cones, flip risk, state, record. Paper only, losses included.</p>
   <button id="sharebtn2" style="width:100%">Make share card</button></div>
 
- <div class="card"><h2>Market feed (optional)</h2>
-  <p class="small mut">The forecast is market-blind and works without this. A market feed only adds ask / fair / max / EV, divergence, and the official target. Paste a feed base URL that serves <code>/markets</code> for the BTC 15-minute series.</p>
+ <div class="card"><h2>Market feed (exact Kalshi target)</h2>
+  <p class="small mut">The forecast is market-blind (it never uses the ask), but the target is always the exact Kalshi <code>floor_strike</code> for this window — never estimated. Without the feed, the Orb waits and shows no target or call. The feed also adds ask / fair / max / EV and divergence.</p>
   <input id="feedurl" type="url" inputmode="url" placeholder="https://your-feed.example" aria-label="Market feed base URL">
   <div style="display:flex;gap:8px;margin-top:10px"><button id="feedsave" style="flex:1">Save feed</button><button id="feedclear" style="flex:1">Clear</button></div>
   <div class="small mut" id="feedstatus" style="margin-top:8px"></div></div>
@@ -313,7 +313,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
- feed:store.get('orbFeed',''),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
+ feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 window.addEventListener('error',e=>{S.errs.unshift({t:Date.now(),m:String(e.message||'error').slice(0,160)});S.errs=S.errs.slice(0,20);store.set('orbErrs',S.errs)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 function announce(m){$('announcer').textContent=m}
@@ -347,22 +347,22 @@ async function pollTape(){if(tapeBusy)return;tapeBusy=true;try{
  if(buy+sell>0){S.tape={buy:buy/(buy+sell),n:rows.length};S.tapeT=Date.now()}
  }catch(e){}tapeBusy=false}
 async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
- const d=await jget(S.feed.replace(/\/$/,'')+'/markets');
- const ms=(d.markets||[]).filter(m=>m.status==='active'||m.status==='open'||!m.status);
+ const d=await jget(S.feed.replace(/\/$/,'')+'/markets');const now=Date.now();
+ const ms=(d.markets||[]).filter(m=>{const fs=parseFloat(m.floor_strike),o=new Date(m.open_time).getTime(),cl=new Date(m.close_time).getTime();
+  return isFinite(fs)&&fs>0&&o<=now&&cl>now&&Math.abs(cl-o-900000)<120000});
  ms.sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
- const now=Date.now();S.mkt=ms.find(m=>new Date(m.close_time)>now)||ms[0]||null;S.mktT=Date.now();
- }catch(e){}}
+ S.mkt=ms[0]||null;if(S.mkt)S.mktT=Date.now();
+ }catch(e){if(S.mkt&&new Date(S.mkt.close_time)<=Date.now())S.mkt=null}}
 async function refreshAll(){render();
  await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket()]);render()}
 /* ---- window + target ---- */
 function windowInfo(now){const start=Math.floor(now/900000)*900000;return{start,end:start+900000,key:String(start),
  label:new Date(start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'–'+
        new Date(start+900000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}}
-function targetFor(w){if(S.mkt&&S.mkt.floor_strike&&Math.abs(new Date(S.mkt.close_time)-w.end)<60000)
-   return{v:+S.mkt.floor_strike,src:'official target from market feed'};
- const c=S.candles.find(c=>c.t===w.start);if(c)return{v:c.o,src:'window-open spot estimate'};
- const before=[...S.candles].reverse().find(c=>c.t<w.start);if(before)return{v:before.c,src:'last candle before open (estimate)'};
- return{v:S.spot,src:'first spot seen (estimate)'}}
+function targetFor(w){const fs=S.mkt?parseFloat(S.mkt.floor_strike):NaN;
+ if(isFinite(fs)&&fs>0&&Math.abs(new Date(S.mkt.open_time)-w.start)<60000&&Math.abs(new Date(S.mkt.close_time)-w.end)<60000)
+   return{v:fs,src:'Kalshi floor_strike'};
+ return null}
 /* ---- indicators ---- */
 function ema(vals,n){if(vals.length<n)return null;const k=2/(n+1);let e=vals.slice(0,n).reduce((a,b)=>a+b,0)/n;
  for(let i=n;i<vals.length;i++)e=vals[i]*k+e*(1-k);return e}
@@ -378,8 +378,8 @@ function effRatio(cs,n){const tail=cs.slice(-(n||20));if(tail.length<5)return nu
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
  const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
- if(!spot)return{w,mins,ready:false};
- const tg=targetFor(w),target=tg.v,cs=S.candles,closes=cs.map(c=>c.c);
+ const tg=targetFor(w);if(!spot||!tg)return{w,mins,ready:false,spot,target:tg?tg.v:null,reason:!tg?'Exact Kalshi floor_strike unavailable — no estimated target, no call.':'Waiting for spot.'};
+ const target=tg.v,cs=S.candles,closes=cs.map(c=>c.c);
  const sig=sigma1m(cs),spread=Math.max(1,spot*sig*Math.sqrt(Math.max(mins,.25)));
  const dist=spot-target,z=dist/spread;
  let pUp=phi(z);const parts=[['Distance vs typical move',z,2.0]];
@@ -475,8 +475,13 @@ function setRows(id,rows){const sig=rows.map(r=>r.join('|')).join('~');if(S.sig[
 let rugHidden=store.get('orbRugHidden',{});
 function render(){if(document.hidden)return;const now=Date.now();const c=compute(now);S.last=c;
  const live=c.ready&&!c.stale;$('livedot').className='dot'+(live?'':' stale');
- $('livetext').textContent=!c.ready?'CONNECTING':live?'LIVE':'DELAYED';
- if(!c.ready)return;
+ $('livetext').textContent=!c.ready?'WAITING':live?'LIVE':'DELAYED';
+ if(!c.ready){$('target').textContent='—';$('targetnote').textContent='Kalshi floor_strike unavailable — no estimate';
+  $('distance').textContent='—';$('distnote').textContent='waiting for exact target';$('papercall').textContent='WAIT';
+  $('state').textContent='⏳ WAITING';$('statereason').textContent=c.reason||'Waiting for the exact Kalshi floor_strike.';
+  $('forecast').textContent='End ≈ —';$('cones').textContent='No forecast until the exact target lands.';
+  $('windowlabel').textContent=c.w.label+' ET window · '+c.mins.toFixed(1)+'m left';
+  if(c.spot)$('spot').textContent=fmt$(c.spot);return;}
  const rec=recordTick(c,now),st=recordStats(rec);
  const sideArrow=c.side==='UP'?'▲':'▼';
  $('stSide').textContent=sideArrow+' '+c.side;$('stSide').className='side '+(c.side==='UP'?'up':'down');
@@ -536,7 +541,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  const cardHtml=x=>x?[['Ask',x.ask.toFixed(1)+'¢'],['Fair',x.fair.toFixed(1)+'¢'],['Max pay',x.max.toFixed(1)+'¢'],['EV after fees',(x.ev>=0?'+':'')+x.ev.toFixed(1)+'¢'],['Verdict',x.ok?'ask within max':'ask above max']]
    :[['Ask','—'],['Fair','—'],['Max pay','—'],['EV','not guessed']];
  setRows('upcard',cardHtml(up));setRows('downcard',cardHtml(dn));
- $('marketnote').textContent=c.mktUp==null?'Ask / fair / max / EV need a market feed. Connect one in More — values are never guessed. The forecast itself never uses the ask.'
+ $('marketnote').textContent=c.mktUp==null?'Ask unavailable right now — values are never guessed. Target above is the exact Kalshi floor_strike; the forecast never uses the ask.'
    :'Market is the price to beat only. The Orb forecast never uses the ask.';
  /* full sections */
  setRows('callrows',[['Window',c.w.label+' ET'],['Orb call',sideArrow+' '+c.side+' '+fmtPct(c.conf)],
@@ -572,7 +577,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Not recorded','windows never opened here are not counted']]);
  /* record tab */
  $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
- $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—')+' · graded vs target estimate, tie = UP')
+ $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—')+' · graded vs exact Kalshi floor_strike, tie = UP')
    :'No graded windows yet on this device. Leave the Orb open through a close.';
  $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
  setRows('recrows',[['Evidence',st.g.length+' graded windows'],['$5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
@@ -584,7 +589,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  $('wNote').textContent='End \u2248 '+fmt$(c.median)+' \u00b7 '+c.mins.toFixed(1)+'m left \u00b7 flip '+fmtPct(c.flip);
  $('wExtra').textContent='50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1])+' \u00b7 grade '+c.grade+' \u00b7 record '+st.right+'R/'+st.wrong+'W';
  setRows('healthrows',[['Spot feed',live?'LIVE · '+S.spotSrc:'DELAYED'],['Candles',S.candles.length+' one-minute'],
-  ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?(c.mktUp!=null?'connected':'saved, no data yet'):'not connected (forecast unaffected)'],
+  ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?'connected · exact Kalshi floor_strike':'not connected — no target, no call'],
   ['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -678,11 +683,11 @@ $('hapticbtn').textContent=S.haptics?'On':'Off';$('hapticbtn').setAttribute('ari
 $('hapticbtn').onclick=()=>{S.haptics=!S.haptics;store.set('orbHaptics',S.haptics);
  $('hapticbtn').textContent=S.haptics?'On':'Off';$('hapticbtn').setAttribute('aria-pressed',S.haptics);
  if(S.haptics&&navigator.vibrate)navigator.vibrate(40)};
-$('feedurl').value=S.feed;$('feedstatus').textContent=S.feed?'Feed saved: '+S.feed:'No market feed connected.';
+$('feedurl').value=S.feed;$('feedstatus').textContent=S.feed?'Feed: '+S.feed+' · exact Kalshi floor_strike':'No market feed — no target, no call.';
 $('feedsave').onclick=()=>{S.feed=$('feedurl').value.trim();store.set('orbFeed',S.feed);
- $('feedstatus').textContent=S.feed?'Feed saved. Checking…':'No market feed connected.';pollMarket().then(render);toast('Feed saved')};
-$('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed','');S.mkt=null;
- $('feedstatus').textContent='No market feed connected.';render()};
+ $('feedstatus').textContent=S.feed?'Feed saved. Checking exact Kalshi floor_strike…':'No market feed — no target, no call.';pollMarket().then(render);toast('Feed saved')};
+$('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed','off');S.mkt=null;
+ $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
 $('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify(loadRecord(),null,2)],{type:'application/json'});
@@ -771,11 +776,11 @@ addEventListener('resize',()=>render());
 /* ---- init: always live, always updating ---- */
 setTheme(S.theme);setMode(S.mode);setView(S.view);
 wsCoinbase();wsKraken();refreshAll();
-setInterval(()=>{if(!document.hidden)render()},250);
-setInterval(()=>{if(!document.hidden)pollSpot()},3000);
+setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
+setInterval(()=>{if(!document.hidden)pollSpot()},1000);
 setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
-setInterval(()=>{if(!document.hidden)pollCandles()},30000);
+setInterval(()=>{if(!document.hidden)pollCandles()},15000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
@@ -902,7 +907,7 @@ function build(){
     more.appendChild(help);
   }
   render();
-  setInterval(function(){if(mode==="delayed"||mode==="replay"||mode==="backtest")render();},15000);
+  setInterval(function(){if(!document.hidden&&(mode==="delayed"||mode==="replay"||mode==="backtest"))render();},1000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
