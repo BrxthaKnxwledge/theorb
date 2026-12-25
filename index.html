@@ -778,5 +778,134 @@ setInterval(()=>{if(!document.hidden)pollTape()},5000);
 setInterval(()=>{if(!document.hidden)pollCandles()},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+
+
+<!-- BOT-MODES-V1: Paper/Live/Delayed/Replay/Backtest modes + quiet help link. Display only; brain/record untouched. -->
+<script>
+(function(){
+"use strict";
+var CFG={"key":"orbBotModeV1","adapter":"orb","accent":"#00c853","onAccent":"#001a08","panelBg":"rgba(0,255,65,.08)","anchor":"#tab-call .card","more":"#tab-more","extraCss":""};
+var MODES=[["paper","Paper","Practice $5 book — the call you see, graded on paper."],
+["live","Live","Real-time call view, updating as the window moves. Your tier still controls live access."],
+["delayed","Delayed","Previous settled window — history, not live."],
+["replay","Replay","Step through recorded windows on this device, newest first."],
+["backtest","Backtest","Test simple rules on recorded graded windows only. Small samples prove little."]];
+var mode="paper"; try{mode=localStorage.getItem(CFG.key)||"paper";}catch(e){}
+if(!MODES.some(function(m){return m[0]===mode;}))mode="paper";
+var replayIdx=0;
+function esc(s){return String(s==null?"—":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function askNorm(a){if(a==null||a===""||isNaN(+a))return null;var v=+a;if(v>1.5)v=v/100;return (v>0&&v<1)?v:null;}
+function entries(){
+  var out=[];
+  try{
+    var r=JSON.parse(localStorage.getItem("orbRecordV1")||"null");
+    (r&&r.graded||[]).forEach(function(g){out.push({label:g.label||g.key||"window",side:g.side,conf:g.conf,right:!!g.right,settled:g.settled,ask:askNorm(g.ask),t:g.start||g.firstT||0,extra:(g.forecast!=null?"forecast $"+Number(g.forecast).toLocaleString():"")+(g.target!=null?" \u00b7 target $"+Number(g.target).toLocaleString():"")});});
+  }catch(e){}
+  return out.sort(function(a,b){return (a.t||0)-(b.t||0);});
+}
+function graded(){return entries().filter(function(e){return e.right!==null&&e.right!==undefined;});}
+function fee5(p){var c=5/p;return Math.ceil(0.07*c*p*(1-p)*100)/100;}
+function book(list){
+  var n=0,pl=0;
+  list.forEach(function(e){if(e.ask==null)return;n++;var c=5/e.ask,f=fee5(e.ask);pl+=e.right?(c*(1-e.ask)-f):(-5-f);});
+  return {n:n,pl:pl};
+}
+function ruleRow(name,list){
+  var w=list.filter(function(e){return e.right;}).length,b=book(list);
+  return "<div class='bmRow'><span>"+esc(name)+"</span><b>"+list.length+" calls · "+w+"W–"+(list.length-w)+"L"+(list.length?" · "+(100*w/list.length).toFixed(1)+"%":"")+"</b></div>"
+    +"<div class='bmRow bmSub'><span>$5 book est. (ask recorded)</span><b>"+(b.n?((b.pl>=0?"+$":"−$")+Math.abs(b.pl).toFixed(2)+" · n="+b.n):"no recorded asks")+"</b></div>";
+}
+function entryLine(e){
+  return "<b>"+esc(e.side||"—")+(e.conf!=null?" "+Number(e.conf).toFixed(1)+"%":"")+"</b> · "+esc(e.label)
+    +(e.settled?" · settled "+esc(e.settled):" · pending")
+    +(e.right===true?" · <span class='bmWin'>right</span>":e.right===false?" · <span class='bmLoss'>wrong</span>":"")
+    +(e.ask!=null?" · ask "+Math.round(e.ask*100)+"¢":"")+(e.extra?" · "+esc(e.extra):"");
+}
+function panelHTML(){
+  var g=graded(),all=entries();
+  if(mode==="delayed"){
+    var last=g[g.length-1];
+    if(last)return "<div class='bmTitle'>Delayed · previous settled window</div><div>"+entryLine(last)+"</div><div class='bmNote'>History, not live. Record unchanged.</div>";
+    var dp=document.getElementById("delayedPrev");
+    if(dp&&dp.textContent&&!/loading/i.test(dp.textContent))return "<div class='bmTitle'>Delayed · previous settled window</div><div>"+esc(dp.textContent)+"</div><div class='bmNote'>History, not live.</div>";
+    return "<div class='bmTitle'>Delayed</div><div class='bmNote'>No settled recorded window on this device yet — collecting. Nothing backfilled.</div>";
+  }
+  if(mode==="replay"){
+    if(!all.length)return "<div class='bmTitle'>Replay</div><div class='bmNote'>No recorded windows on this device yet — leave the app open through a close and they will appear here. Nothing backfilled.</div>";
+    var list=all.slice().reverse();
+    if(replayIdx>=list.length)replayIdx=list.length-1; if(replayIdx<0)replayIdx=0;
+    var e=list[replayIdx];
+    return "<div class='bmTitle'>Replay · window "+(replayIdx+1)+" of "+list.length+"</div><div>"+entryLine(e)+"</div>"
+      +"<div class='bmNav'><button type='button' class='bmBtn' id='bmPrev' "+(replayIdx>=list.length-1?"disabled":"")+">← Older</button>"
+      +"<button type='button' class='bmBtn' id='bmNext' "+(replayIdx<=0?"disabled":"")+">Newer →</button></div>"
+      +"<div class='bmNote'>Recorded calls only, as first seen. Replay never rewrites the record.</div>";
+  }
+  if(mode==="backtest"){
+    if(!g.length)return "<div class='bmTitle'>Backtest</div><div class='bmNote'>No graded recorded windows on this device yet — collecting. Rules will test here once windows grade; nothing is invented or borrowed.</div>";
+    var ev=g.filter(function(e){return e.ask!=null&&e.conf!=null&&(e.conf/100)>e.ask+0.07*e.ask*(1-e.ask);});
+    return "<div class='bmTitle'>Backtest · recorded graded windows (n="+g.length+")</div>"
+      +ruleRow("All recorded calls",g)
+      +ruleRow("Confidence ≥ 55%",g.filter(function(e){return e.conf!=null&&e.conf>=55;}))
+      +ruleRow("Confidence ≥ 65%",g.filter(function(e){return e.conf!=null&&e.conf>=65;}))
+      +ruleRow("EV-positive at recorded ask",ev)
+      +"<div class='bmNote'>Estimate with taker fees, $5 stake, recorded asks only. Past windows do not promise future ones; the live record stays separate.</div>";
+  }
+  return "";
+}
+function render(){
+  var bar=document.getElementById("botModes"); if(!bar)return;
+  bar.querySelectorAll("[data-bm]").forEach(function(b){
+    var on=b.getAttribute("data-bm")===mode;
+    b.classList.toggle("on",on); b.setAttribute("aria-pressed",on?"true":"false");
+  });
+  var note=document.getElementById("bmNote");
+  var def=MODES.filter(function(m){return m[0]===mode;})[0];
+  if(note)note.textContent=def?def[2]:"";
+  var panel=document.getElementById("bmPanel");
+  if(panel){
+    var html=panelHTML();
+    panel.innerHTML=html; panel.hidden=!html;
+    var prev=document.getElementById("bmPrev"),next=document.getElementById("bmNext");
+    if(prev)prev.onclick=function(){replayIdx++;render();};
+    if(next)next.onclick=function(){replayIdx--;render();};
+  }
+}
+function setMode(m){mode=m;replayIdx=0;try{localStorage.setItem(CFG.key,m);}catch(e){}render();}
+function build(){
+  if(document.getElementById("botModes"))return;
+  var st=document.createElement("style");
+  st.textContent="#botModes{margin:10px 0 4px}.bmSeg{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}"
+    +".bmSeg button{flex:1 0 auto;min-height:44px;padding:8px 12px;border-radius:999px;border:1.5px solid "+CFG.accent+";background:transparent;color:inherit;font:inherit;font-weight:800;font-size:13px;cursor:pointer}"
+    +".bmSeg button.on{background:"+CFG.accent+";color:"+CFG.onAccent+"}"
+    +".bmSeg button:focus-visible,.bmBtn:focus-visible{outline:3px solid "+CFG.accent+";outline-offset:2px}"
+    +"#bmNote{font-size:12px;opacity:.75;margin:4px 2px 0}"
+    +"#bmPanel{margin:8px 0;padding:12px;border:1.5px solid "+CFG.accent+";border-radius:16px;background:"+CFG.panelBg+"}"
+    +".bmTitle{font-weight:900;margin-bottom:6px}.bmRow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;flex-wrap:wrap}"
+    +".bmSub{opacity:.8;font-size:13px}.bmNote{font-size:12px;opacity:.75;margin-top:8px}"
+    +".bmWin{color:#16a34a;font-weight:900}.bmLoss{color:#e11d48;font-weight:900}"
+    +".bmNav{display:flex;gap:8px;margin-top:10px}.bmBtn{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid "+CFG.accent+";background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}.bmBtn:disabled{opacity:.4}"
+    +".botHelp{font-size:12px;opacity:.65;text-align:center;margin:16px 8px}.botHelp a{color:inherit;text-decoration:underline}"
+    +CFG.extraCss;
+  document.head.appendChild(st);
+  var wrap=document.createElement("div"); wrap.id="botModes";
+  wrap.innerHTML="<div class='bmSeg' role='group' aria-label='Mode'>"
+    +MODES.map(function(m){return "<button type='button' data-bm='"+m[0]+"' aria-pressed='false'>"+m[1]+"</button>";}).join("")
+    +"</div><div id='bmNote'></div><div id='bmPanel' hidden></div>";
+  var anchor=CFG.anchor?document.querySelector(CFG.anchor):null;
+  if(anchor&&anchor.parentNode){anchor.parentNode.insertBefore(wrap,anchor.nextSibling);}
+  else{document.body.insertBefore(wrap,document.body.firstChild);}
+  wrap.querySelectorAll("[data-bm]").forEach(function(b){b.onclick=function(){setMode(b.getAttribute("data-bm"));};});
+  var more=CFG.more?document.querySelector(CFG.more):null;
+  if(more&&!more.querySelector(".botHelp")){
+    var help=document.createElement("div"); help.className="botHelp";
+    help.innerHTML="Need a break? Free, confidential help: <a href='https://www.1800gambler.net/' target='_blank' rel='noopener'>1-800-GAMBLER</a>";
+    more.appendChild(help);
+  }
+  render();
+  setInterval(function(){if(mode==="delayed"||mode==="replay"||mode==="backtest")render();},15000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script>
 </body>
 </html>
