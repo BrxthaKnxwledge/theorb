@@ -82,6 +82,11 @@ details .inner{padding:0 16px 16px}
 #rugpill.watch{background:#fde68a;color:#451a03;border-color:#f59e0b}
 #rugpill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #rugpill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
+#newspill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#newspill.watch{background:#fde68a;color:#451a03;border-color:#f59e0b}
+#newspill.high{background:#fdba74;color:#431407;border-color:#ea580c}
+#newspill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
+#newsdetail{display:none;margin-top:10px;text-align:left}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
@@ -153,6 +158,8 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   </div>
   <button id="rugpill" aria-expanded="false" aria-controls="rugdetail"></button>
   <div id="rugdetail" class="small" style="text-align:left"></div>
+  <button id="newspill" aria-expanded="false" aria-controls="newsdetail">📰 News context (shadow) — collecting…</button>
+  <div id="newsdetail" class="small"></div>
  </div>
 
  <div class="card">
@@ -279,6 +286,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <div><span><b>WAIT / NOT LOCKED</b></span><span>The Orb refuses to dress up a coin flip. Exact % stays on screen either way.</span></div>
   <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
   <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
+  <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -313,6 +321,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
+ news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 window.addEventListener('error',e=>{S.errs.unshift({t:Date.now(),m:String(e.message||'error').slice(0,160)});S.errs=S.errs.slice(0,20);store.set('orbErrs',S.errs)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
@@ -354,7 +363,98 @@ async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
  S.mkt=ms[0]||null;if(S.mkt)S.mktT=Date.now();
  }catch(e){if(S.mkt&&new Date(S.mkt.close_time)<=Date.now())S.mkt=null}}
 async function refreshAll(){render();
- await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket()]);render()}
+ await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews()]);render()}
+
+/* ---- news context SHADOW: risk downgrade only, never direction ----
+   Macro/expiry/weekly, sentiment, ETF, liquidations. The score takes NO
+   side input, so it cannot favor UP or DOWN by construction. Shadow =
+   the downgrade is shown and logged for evidence, NOT applied to the
+   live %, side, state, forecast, or paper call. Unavailable feed = 0
+   points, labeled unavailable, never guessed. */
+let newsBusy=false;
+async function pollNews(){if(newsBusy)return;newsBusy=true;
+ const jobs=[
+  jget('https://nfs.faireconomy.media/ff_calendar_thisweek.json',8000).then(d=>{
+   const now=Date.now();
+   S.news.macro=(Array.isArray(d)?d:[]).filter(e=>e&&e.country==='USD'&&(e.impact==='High'||e.impact==='Medium'))
+    .map(e=>({title:String(e.title||'USD event'),impact:e.impact,t:new Date(e.date).getTime()}))
+    .filter(e=>isFinite(e.t)&&e.t>now-3600000&&e.t<now+86400000).sort((a,b)=>a.t-b.t);
+  }).catch(()=>{if(!S.news.macro)S.news.macro=null}),
+  jget('https://api.alternative.me/fng/?limit=2',8000).then(d=>{
+   const rows=(d&&d.data)||[];const v=parseFloat(rows[0]&&rows[0].value);
+   if(isFinite(v))S.news.fng={value:v,label:String(rows[0].value_classification||''),
+    prev:rows[1]?parseFloat(rows[1].value):null};
+  }).catch(()=>{}),
+  jget('https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&instFamily=BTC-USDT&state=filled&limit=100',8000).then(d=>{
+   const details=((d.data||[{}])[0]||{}).details||[];const nowS=Date.now()/1000;let tot=0,long=0,short=0,newest=0,n=0;
+   for(const x of details){const ts=parseFloat(x.ts)/1000,sz=parseFloat(x.sz),px=parseFloat(x.bkPx);
+    if(!isFinite(ts)||!isFinite(sz)||!isFinite(px))continue;
+    const usd=sz*0.01*px;if(ts>newest)newest=ts;
+    if(ts>=nowS-3600){tot+=usd;n++;if(x.posSide==='long')long+=usd;else if(x.posSide==='short')short+=usd}}
+   if(newest)S.news.liq={total:tot,imbalance:tot?Math.abs(long-short)/tot:null,n,
+    stale:(nowS-newest)>600};
+  }).catch(()=>{})];
+ await Promise.allSettled(jobs);S.news.fetchedAt=Date.now();newsBusy=false;render()}
+function minsToWeeklyClose(now){
+ /* Sunday 7:00 PM America/New_York weekly close (scheduled context). */
+ try{const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',
+   weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date(now));
+  const get=k=>(parts.find(x=>x.type===k)||{}).value;
+  const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+  let mins=(+get('hour')%24)*60+(+get('minute'));
+  let until=(0-day+7)%7*1440+(19*60-mins);if(until<=-60)until+=7*1440;
+  return until}catch(e){return null}}
+function newsShadowCalc(now,conf,news){
+ const parts=[];let avail=0;
+ /* 1) macro calendar + options expiry + weekly close (max 35) */
+ let macroPts=0;const macroBits=[];
+ if(news.macro){avail++;
+  const ev=news.macro.find(e=>e.t>now-1800000);
+  if(ev){const dm=(ev.t-now)/60000,hi=ev.impact==='High';
+   macroPts+=dm<=15?(hi?20:10):dm<=60?(hi?14:7):dm<=180?(hi?7:3):0;
+   macroBits.push(ev.impact+' USD: '+ev.title+' '+(dm<0?Math.round(-dm)+'m ago':'in '+Math.round(dm)+'m'))}
+  else macroBits.push('no High/Medium USD release in the next 24h')}
+ else macroBits.push('macro calendar unavailable — not guessed');
+ const dUtc=new Date(now),minsUtc=dUtc.getUTCHours()*60+dUtc.getUTCMinutes();
+ let toExpiry=480-minsUtc;if(toExpiry<-30)toExpiry+=1440;
+ const expPts=(toExpiry<=30&&toExpiry>=-15)?10:toExpiry<=60?6:toExpiry<=120?3:0;
+ macroPts+=expPts;
+ macroBits.push('options expiry 08:00 UTC '+(toExpiry<0?Math.round(-toExpiry)+'m ago':'in '+Math.round(toExpiry)+'m'));
+ const wk=minsToWeeklyClose(now);
+ const wkPts=wk==null?0:(wk>=-60&&wk<=60)?5:wk<=180?3:wk<=360?1:0;
+ macroPts+=wkPts;
+ if(wk!=null)macroBits.push('weekly close Sun 7 PM ET '+(wk<0?Math.round(-wk)+'m ago':'in '+(wk>=120?(wk/60).toFixed(1)+'h':Math.round(wk)+'m')));
+ parts.push(['Macro / expiry / weekly',Math.min(35,macroPts),35,macroBits.join(' · ')]);
+ /* 2) sentiment extremes, symmetric (max 20) */
+ let sentPts=0,sentDetail='sentiment feed unavailable — not guessed';
+ if(news.fng&&isFinite(news.fng.value)){avail++;const v=news.fng.value;
+  sentPts=(v<=10||v>=90)?20:(v<=20||v>=80)?14:(v<=30||v>=70)?7:0;
+  const chg=isFinite(news.fng.prev)?v-news.fng.prev:null;
+  if(chg!=null&&Math.abs(chg)>=15)sentPts=Math.min(20,sentPts+4);
+  sentDetail='Fear & Greed '+v+(news.fng.label?' ('+news.fng.label+')':'')
+   +(chg!=null?' · '+(chg>=0?'+':'')+chg+' vs yesterday':'')
+   +(sentPts?' · extreme sentiment = fragile tape, either direction':' · not extreme')}
+ parts.push(['Sentiment',sentPts,20,sentDetail]);
+ /* 3) ETF flows: no free live feed connected — honest 0 (max 15) */
+ parts.push(['ETF flows',0,15,'unavailable — no free live ETF flow feed connected; scored 0, never guessed']);
+ /* 4) liquidations, magnitude only, symmetric (max 30) */
+ let liqPts=0,liqDetail='liquidations unavailable — not guessed';
+ if(news.liq&&!news.liq.stale){avail++;const t=news.liq.total;
+  liqPts=t>=5e6?18:t>=2e6?13:t>=1e6?9:t>=250000?5:t>=100000?2:0;
+  const imb=news.liq.imbalance;
+  if(imb!=null)liqPts+=imb>=.7?8:imb>=.5?5:imb>=.3?2:0;
+  liqPts=Math.min(30,liqPts);
+  liqDetail='OKX 1h liquidations $'+Math.round(t).toLocaleString()+' ('+news.liq.n+' orders)'
+   +(imb!=null?' · one-sidedness '+Math.round(imb*100)+'%':'')
+   +' · cascade risk either direction · one venue only'}
+ else if(news.liq&&news.liq.stale)liqDetail='liquidations stale — scored 0, not guessed';
+ parts.push(['Liquidations',liqPts,30,liqDetail]);
+ const score=Math.round(clamp(parts.reduce((a,p)=>a+p[1],0),0,100));
+ const level=score>=65?'Severe':score>=45?'High':score>=30?'Watch':'Low';
+ const downgrade=score>=65?9:score>=45?5:score>=30?2:0;
+ const shadowConf=Math.max(50.5,conf-downgrade);
+ return{score,level,downgrade,shadowConf,parts,avail};
+}
 /* ---- window + target ---- */
 function windowInfo(now){const start=Math.floor(now/900000)*900000;return{start,end:start+900000,key:String(start),
  label:new Date(start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'–'+
@@ -436,13 +536,14 @@ function compute(now){
  else if(conf>=65&&flip<=35&&z*sideSign>=-.1){state=side;reason='Real lean, not a lock yet.'}
  else{state='NOT LOCKED';reason=conf<60?'Coin-flip territory — exact % shown, certainty not manufactured.':'Lead is fragile (flip risk '+flip.toFixed(1)+'%).'}
  const grade=conf>=80&&agree>=70?'A':conf>=68?'B':conf>=58?'C':'D';
+ const newsShadow=newsShadowCalc(now,conf,S.news);
  const mkt=S.mkt&&Math.abs(new Date(S.mkt.close_time)-w.end)<60000?S.mkt:null;
  const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
  const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
  const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
  return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
-  state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty};
+  state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
 function cardFor(prob,ask){if(ask==null||!(ask>0))return null;const fair=prob*100;
  const fee=7*ask*(1-ask);const max=fair-fee-5;const ev=fair-ask*100-fee;
@@ -459,7 +560,9 @@ function recordTick(c,now){if(!c.ready)return;const r=loadRecord();let changed=f
    changed=true}}
  const k=c.w.key;
  if(!r.windows[k]){r.windows[k]={key:k,start:c.w.start,label:c.w.label,side:c.side,conf:+c.conf.toFixed(1),
-   forecast:Math.round(c.median),target:c.target,ask:c.side==='UP'?c.yesAsk:c.noAsk,firstT:now,lastSpot:c.spot};changed=true}
+   forecast:Math.round(c.median),target:c.target,ask:c.side==='UP'?c.yesAsk:c.noAsk,firstT:now,lastSpot:c.spot,
+   shadowScore:c.newsShadow.score,shadowLevel:c.newsShadow.level,shadowDowngrade:c.newsShadow.downgrade,
+   shadowConf:+c.newsShadow.shadowConf.toFixed(1),shadowAvail:c.newsShadow.avail};changed=true}
  else{const rec=r.windows[k];if(!rec.graded&&(Math.abs((rec.lastSpot||0)-c.spot)>.01)){rec.lastSpot=c.spot;changed=true}}
  if(changed)saveRecord(r);return r}
 function recordStats(r){const g=r.graded.filter(x=>x.right!=null);const right=g.filter(x=>x.right).length;
@@ -517,6 +620,13 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
    '<br>Confidence lowered by risk penalties (−'+c.penalty.toFixed(1)+' pts total). Paper lean stays '+c.side+'. Warning only — not proof of a rug pull. <button id="rughide" style="min-height:44px">Hide this window</button>';
   const hb=$('rughide');if(hb)hb.onclick=()=>{rugHidden[c.w.key]=c.rug;store.set('orbRugHidden',rugHidden);$('rugdetail').style.display='none';render()}}
  else $('rugdetail').style.display='none';
+ /* news context shadow pill: labeled, downgrade shown, NOT applied */
+ const ns=c.newsShadow,np=$('newspill');
+ np.className=ns.level==='Low'?'':ns.level.toLowerCase();
+ np.textContent='📰 News context (shadow): '+ns.level+' '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' · not applied ▾';
+ np.setAttribute('aria-label','News context shadow '+ns.level+', '+ns.score+' out of 100. Would downgrade confidence by '+ns.downgrade+' points to '+fmtPct(ns.shadowConf)+'. Shadow only, not applied to the live call, never picks a direction. Tap for details.');
+ $('newsdetail').innerHTML=ns.parts.map(p=>'<div><b>'+p[0]+' '+Math.round(p[1])+'/'+p[2]+'</b> — '+String(p[3]).replace(/</g,'&lt;')+'</div>').join('')
+  +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+' unchanged. News can only downgrade confidence toward 50% in this test — it never chooses UP or DOWN, never flips the side, and unavailable feeds score 0.</div>';
  /* gauges */
  const arcLen=408;$('gaugearc').setAttribute('stroke-dasharray',(arcLen*c.conf/100)+' 999');
  const ang=Math.PI*(1-c.conf/100);
@@ -556,13 +666,15 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Regime',c.regime+(c.er!=null?' · efficiency '+c.er.toFixed(2):'')],
   ['Disagreement',c.disagree+'%'],['Signal age / decay',c.sigAge.toFixed(1)+'m / −'+c.decay.toFixed(1)+' pts'],
   ['Target wicks this window',String(c.wicks)],['Cross-exchange gap',c.xchg==null?'—':'$'+c.xchg.toFixed(2)],
-  ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale']]);
+  ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale'],
+  ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)']]);
  const warns=[];
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
  if(c.flip>35)warns.push(['⚠️ Flip risk',fmtPct(c.flip)+' > 35% gate']);
  if(c.disagree>=30)warns.push(['⚠️ Disagreement',c.disagree+'% — '+c.oppNames.slice(0,2).join(', ')]);
  if(c.regime==='CHOP')warns.push(['⚠️ Chop regime','trend signals weak here']);
  if(c.stale)warns.push(['⚠️ Stale feed','waiting for fresh spot']);
+ if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
  if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  setRows('warnrows',warns.length?warns:[['✅ Clean window','no refusal reasons right now']]);
@@ -574,7 +686,11 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  setRows('evrows',[['Graded windows',String(st.g.length)],['Right / wrong',st.right+' / '+st.wrong],
   ['Win %',st.pct==null?'—':fmtPct(st.pct)],['Streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
   ['$5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
-  ['Not recorded','windows never opened here are not counted']]);
+  ['Not recorded','windows never opened here are not counted'],
+  ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
+    if(!sg.length)return 'collecting — shadow logged from now on';
+    const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
+    return sg.length+' graded · Brier live '+brier(x=>x.conf).toFixed(3)+' vs shadow '+brier(x=>x.shadowConf).toFixed(3)+' (lower better)'})()]]);
  /* record tab */
  $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
  $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—')+' · graded vs exact Kalshi floor_strike, tie = UP')
@@ -590,6 +706,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  $('wExtra').textContent='50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1])+' \u00b7 grade '+c.grade+' \u00b7 record '+st.right+'R/'+st.wrong+'W';
  setRows('healthrows',[['Spot feed',live?'LIVE · '+S.spotSrc:'DELAYED'],['Candles',S.candles.length+' one-minute'],
   ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?'connected · exact Kalshi floor_strike':'not connected — no target, no call'],
+  ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
   ['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -675,6 +792,8 @@ document.querySelectorAll('details.card').forEach(d=>{if(openState[d.id]!=null)d
  d.addEventListener('toggle',()=>{openState[d.id]=d.open;store.set('orbFullOpen',openState);render()})});
 $('rugpill').onclick=()=>{const d=$('rugdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('rugpill').setAttribute('aria-expanded',open)};
+$('newspill').onclick=()=>{const d=$('newsdetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('newspill').setAttribute('aria-expanded',open)};
 function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
  paint(store.get(key,false));b.onclick=()=>{const v=!store.get(key,false);store.set(key,v);paint(v);apply(v)};apply(store.get(key,false))}
 toggleBtn('motionbtn','orbReduceMotion',v=>document.body.classList.toggle('reducemotion',v));
@@ -781,6 +900,7 @@ setInterval(()=>{if(!document.hidden)pollSpot()},1000);
 setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
 setInterval(()=>{if(!document.hidden)pollCandles()},15000);
+setInterval(()=>{if(!document.hidden)pollNews()},300000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
