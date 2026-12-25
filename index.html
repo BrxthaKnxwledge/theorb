@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="navy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07142e">
+<title>The Orb — BTC 15-Minute Analyzer</title>
+<meta name="description" content="The Orb: paper-only BTC 15-minute end-price forecaster. It predicts where the window ends, not where the market leans.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="orb.png">
+<link rel="apple-touch-icon" href="orb.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#07142e;--bg2:#0b1f45;--card:#0e2650;--card2:#123064;--ink:#f2f6ff;--mut:#a9bde0;--line:#27498c;--acc:#7dd3fc;--vio:#a78bfa;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#16407f}
+html[data-theme="light"]{--bg:#eaf1ff;--bg2:#dbe8ff;--card:#ffffff;--card2:#eef4ff;--ink:#0b1f45;--mut:#47608f;--line:#b9cdf2;--acc:#0369a1;--vio:#7c3aed;--pink:#db2777;--grn:#047857;--red:#be123c;--amb:#b45309;--btn:#dbeafe}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);color:var(--ink);padding-bottom:96px}
+body.largetext{font-size:18px}
+a{color:var(--acc)}button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:10px 14px;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;gap:12px;padding:6px 2px 10px}
+.orbmini{width:52px;height:52px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle at 32% 28%,#fff 0 6%,#bae6fd 14%,#38bdf8 34%,#818cf8 58%,#7c3aed 82%,#2e1065 100%);box-shadow:0 0 24px #38bdf888,inset -10px -12px 24px #0009}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:30px;margin:0;letter-spacing:.5px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.spacer{flex:1}.livepill{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--grn);animation:pulse 1.2s infinite}
+.dot.stale{background:var(--amb);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+body.reducemotion *{animation:none!important;transition:none!important}
+#stickybar{position:sticky;top:8px;z-index:30;display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 8px 24px #0006}
+#stickybar .side{font-size:20px}#stickybar .mut{color:var(--mut);font-weight:600;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 10px 28px #0005}
+.card h2{margin:0 0 10px;font-size:15px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut)}
+.toggle{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.toggle button{flex:1;border:0;background:transparent;border-radius:12px;font-weight:800;color:var(--mut)}
+.toggle button[aria-pressed="true"]{background:var(--btn);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.modenote{color:var(--mut);font-size:13px;margin-top:8px;text-align:center}
+.hero{text-align:center;overflow:hidden;position:relative}
+.orbhero{width:min(300px,78vw);aspect-ratio:1;margin:8px auto 4px;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 32% 26%,#fff 0 5%,#e0f2fe 13%,#7dd3fc 32%,#818cf8 56%,#8b5cf6 80%,#2e1065 100%);box-shadow:0 0 60px #38bdf866,0 24px 50px #0008,inset -26px -30px 60px #000a,inset 14px 18px 40px #ffffff55}
+.orbhero.locked{box-shadow:0 0 84px #34d39988,0 24px 50px #0008,inset -26px -30px 60px #000a,inset 14px 18px 40px #ffffff55}
+.orbhero.rug{box-shadow:0 0 84px #fb718588,0 24px 50px #0008,inset -26px -30px 60px #000a}
+.orbpct{font-size:64px;font-weight:900;color:#fff;text-shadow:0 3px 18px #1e1b4bcc;line-height:1}
+.orbside{font-size:19px;font-weight:900;letter-spacing:2px;color:#e0f2fe;text-shadow:0 2px 10px #1e1b4b}
+.state{font-size:24px;font-weight:900;margin:10px 0 2px}.up{color:var(--grn)}.down{color:var(--red)}.amb{color:var(--amb)}
+.forecast{font-family:Georgia,serif;font-size:34px;font-weight:700;margin:6px 0 2px}
+.mut{color:var(--mut)}.small{font-size:13px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tile .k{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);font-weight:800}
+.tile .v{font-size:22px;font-weight:900;margin-top:4px}.tile .n{font-size:12px;color:var(--mut);margin-top:2px}
+.bar{height:14px;border-radius:99px;background:var(--card2);border:1px solid var(--line);overflow:hidden;position:relative}
+.bar>i{display:block;height:100%}
+.split{display:flex;height:18px;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.split .b{background:var(--grn)}.split .s{background:var(--red)}
+.rows>div{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.rows>div:last-child{border-bottom:0}.rows b{text-align:right}
+details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:900;letter-spacing:1px;text-transform:uppercase;font-size:14px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▸";margin-left:auto;color:var(--acc);font-size:20px}
+details.card[open]>summary::after{content:"▾"}
+details .inner{padding:0 16px 16px}
+.jump{display:flex;gap:8px;flex-wrap:wrap}.jump button{min-height:44px;border-radius:99px;font-weight:800}
+#rugpill{width:100%;text-align:left;font-weight:900;border-radius:99px;display:none}
+#rugpill.show{display:block}#rugdetail{display:none;margin-top:10px}
+canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
+canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
+.legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;max-width:736px;margin:0 auto;display:flex;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 14px 34px #0008}
+nav button{flex:1;border:0;background:transparent;border-radius:16px;font-weight:800;color:var(--mut);min-height:52px}
+nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
+.tab{display:none}.tab.on{display:block}
+.dots{font-size:18px;letter-spacing:3px}.dotr{color:var(--grn)}.dotw{color:var(--red)}
+#pullorb{position:fixed;top:-70px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;z-index:60;background:radial-gradient(circle at 32% 28%,#fff 0 6%,#bae6fd 14%,#38bdf8 34%,#818cf8 58%,#7c3aed 82%,#2e1065);box-shadow:0 0 28px #38bdf8aa;pointer-events:none}
+#pullorb.spin{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:translateX(-50%) rotate(360deg)}}
+.widget{max-width:340px;margin:0 auto;text-align:center;background:linear-gradient(145deg,#0b1f45,#123064);color:#f2f6ff;border:1px solid #27498c;border-radius:28px;padding:18px}
+.widget .orbmini{margin:0 auto 8px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:800;display:none;z-index:70}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (orientation:landscape) and (min-width:760px){.wrap{max-width:1180px}.landgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.landgrid>.card{margin:0 0 14px}}
+@media (max-width:420px){.orbpct{font-size:54px}.forecast{font-size:28px}h1{font-size:26px}}
+@media (forced-colors:active){.card,button,nav,#stickybar{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<div id="pullorb" aria-hidden="true"></div>
+<a class="sr" href="#main">Skip to call</a>
+<div class="wrap">
+<header>
+ <div class="orbmini" aria-hidden="true"></div>
+ <div><h1>The Orb</h1><div class="sub">BTC 15-Minute Analyzer · paper only</div>
+ <div class="sub">It predicts where the window ends — not where the market leans.</div></div>
+ <div class="spacer"></div>
+ <div style="text-align:right"><span class="livepill"><span class="dot stale" id="livedot"></span><span id="livetext">CONNECTING</span></span>
+ <div><button id="themebtn" aria-label="Toggle dark navy theme" style="min-height:44px;margin-top:6px">🌌 Navy</button></div></div>
+</header>
+
+<div id="stickybar" role="status" aria-label="Current call summary">
+ <span class="side" id="stSide">—</span><span id="stPct">—</span>
+ <span class="mut" id="stState">waiting for feed</span><span class="spacer"></span>
+ <span class="mut" id="stTimer">— left</span>
+</div>
+
+<main id="main">
+<section class="tab on" id="tab-call" aria-label="Call">
+ <div class="card" style="padding:12px">
+  <div class="toggle" role="group" aria-label="Early or patient mode">
+   <button id="modeEarly" aria-pressed="true">⚡ Early</button>
+   <button id="modePatient" aria-pressed="false">🧘 Patient</button>
+  </div><div class="modenote" id="modenote">Early: paper lean shown every window.</div>
+  <div class="toggle" role="group" aria-label="Condensed or full view" style="margin-top:10px">
+   <button id="viewCond" aria-pressed="true">Condensed</button>
+   <button id="viewFull" aria-pressed="false">Full</button>
+  </div>
+ </div>
+
+ <div class="landgrid">
+ <div class="card hero">
+  <div class="mut small" id="windowlabel">— window · — left</div>
+  <div class="orbhero" id="orbhero"><div><div class="orbpct" id="orbpct">—%</div><div class="orbside" id="orbside">READING</div></div></div>
+  <div class="state" id="state">⏳ READING THE WINDOW</div>
+  <div class="mut" id="statereason">Connecting to live BTC feeds…</div>
+  <div class="forecast" id="forecast">End ≈ —</div>
+  <div class="mut small" id="cones">50% cone — · 80% cone —</div>
+  <div class="grid2" style="margin-top:14px;text-align:left">
+   <div class="tile"><div class="k">BTC spot</div><div class="v" id="spot">—</div><div class="n" id="spotage">—</div></div>
+   <div class="tile"><div class="k">Target</div><div class="v" id="target">—</div><div class="n" id="targetnote">window-open estimate</div></div>
+   <div class="tile"><div class="k">Distance</div><div class="v" id="distance">—</div><div class="n" id="distnote">—</div></div>
+   <div class="tile"><div class="k">Paper call</div><div class="v" id="papercall">—</div><div class="n">hypothetical only · no orders</div></div>
+  </div>
+  <button id="rugpill" aria-expanded="false" aria-controls="rugdetail"></button>
+  <div id="rugdetail" class="small" style="text-align:left"></div>
+ </div>
+
+ <div>
+ <div class="card" id="gauges">
+  <h2>🔮 Orb gauges · <span id="gaugelive">live</span></h2>
+  <svg viewBox="0 0 320 190" width="100%" role="img" aria-label="Confidence gauge" id="gaugesvg">
+   <path d="M30 165 A130 130 0 0 1 290 165" fill="none" stroke="#27498c" stroke-width="26" stroke-linecap="round"/>
+   <path id="gaugearc" d="M30 165 A130 130 0 0 1 290 165" fill="none" stroke="url(#gg)" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 999"/>
+   <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#f9a8d4"/></linearGradient></defs>
+   <line id="needle" x1="160" y1="165" x2="160" y2="55" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="160" cy="165" r="12" fill="#f9a8d4" stroke="#fff" stroke-width="4"/>
+   <text x="160" y="128" text-anchor="middle" font-size="42" font-weight="900" fill="currentColor" id="gaugepct">—%</text>
+   <text x="28" y="188" font-size="13" fill="currentColor">0</text><text x="282" y="188" font-size="13" fill="currentColor">100</text>
+  </svg>
+  <div class="small mut">White needle = exact confidence · arc fills to the same % · 65% is a real lean, 80%+ can lock late.</div>
+  <div style="margin-top:14px"><b>Flip risk</b> <span style="float:right" id="fliplabel">—</span>
+   <div class="bar" role="meter" aria-label="Flip risk" id="flipmeter"><i id="flipfill" style="background:linear-gradient(90deg,#34d399,#fbbf24,#fb7185);width:0%"></i></div>
+   <div class="small mut" id="flipnote">—</div></div>
+  <div class="rows" style="margin-top:8px">
+   <div><span>Target-touch chance</span><b id="touch">—</b></div>
+   <div><span>Indicator agreement</span><b id="agree">—</b></div>
+   <div><span>Grade</span><b id="grade">—</b></div>
+   <div><span>One thing to watch</span><b id="onething">—</b></div>
+  </div>
+  <div style="margin-top:12px"><b id="flowverdict">Buyers vs sellers —</b>
+   <div class="split" role="img" aria-label="Buyers versus sellers split"><div class="b" id="buybar" style="width:50%"></div><div class="s" id="sellbar" style="width:50%"></div></div>
+   <div class="small mut" id="flownote">green = buyers · pink = sellers</div></div>
+ </div>
+
+ <div class="card">
+  <h2>Forecast vs market</h2>
+  <div class="rows">
+   <div><span>Orb P(UP)</span><b id="orbpup">—</b></div>
+   <div><span>Market-implied P(UP)</span><b id="mktpup">not connected</b></div>
+   <div><span>Divergence</span><b id="diverg">—</b></div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+   <div class="tile"><div class="k">▲ UP card</div><div class="rows small" id="upcard"></div></div>
+   <div class="tile"><div class="k">▼ DOWN card</div><div class="rows small" id="downcard"></div></div>
+  </div>
+  <div class="small mut" style="margin-top:8px" id="marketnote">Ask / fair / max / EV need a market feed. Connect one in More — values are never guessed. The forecast itself never uses the ask.</div>
+ </div>
+ </div>
+ </div>
+
+ <div id="fullwrap" hidden>
+  <div class="card"><h2>Jump to</h2><div class="jump">
+   <button data-jump="sec-call">1 Call</button><button data-jump="sec-risk">2 Risk</button>
+   <button data-jump="sec-charts">3 Charts</button><button data-jump="sec-evidence">4 Evidence</button></div></div>
+
+  <details class="card" id="sec-call" open><summary>1 · Call</summary><div class="inner"><div class="rows" id="callrows"></div>
+   <h2 style="margin-top:16px">How the Orb reads it</h2><div class="rows" id="breakrows"></div></div></details>
+
+  <details class="card" id="sec-risk" open><summary>2 · Risk</summary><div class="inner"><div class="rows" id="riskrows"></div>
+   <h2 style="margin-top:16px">Warning checklist</h2><div class="rows" id="warnrows"></div></div></details>
+
+  <details class="card" id="sec-charts" open><summary>3 · Charts</summary><div class="inner">
+   <canvas class="chart" id="coneChart" aria-label="Price chart with forecast cone"></canvas>
+   <div class="legend">White line = BTC price · gold dashed = target · violet band = forecast cone to window end · pink dot = forecast end. Touching the target is not settling past it.</div>
+   <div class="rows" id="chartrows" style="margin-top:10px"></div></div></details>
+
+  <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner"><div class="rows" id="evrows"></div>
+   <p class="small mut">The Orb's record starts the day it first runs on this device. First-seen call per window is kept and graded against the target estimate at close (tie = UP). Windows never seen are counted as not recorded — never backfilled, never borrowed from another bot. Estimates are labeled estimates; official settlement is the final word.</p></div></details>
+ </div>
+</section>
+
+<section class="tab" id="tab-chart" aria-label="Chart">
+ <div class="card"><h2>Price · target · forecast cone</h2>
+  <canvas class="chart" id="mainChart" aria-label="BTC price chart"></canvas>
+  <div class="legend">White = BTC price (live) · gold dashed = target · violet band = 80% forecast cone · inner band = 50% cone · pink dot = forecast end price.</div>
+  <div class="rows" id="charttabrows" style="margin-top:10px"></div></div>
+ <div class="card"><h2>RSI (14)</h2><canvas class="mini" id="rsiChart" aria-label="RSI chart"></canvas>
+  <div class="legend">Violet = RSI · above 70 stretched up · below 30 stretched down. RSI is one input, never the call by itself.</div></div>
+</section>
+
+<section class="tab" id="tab-record" aria-label="Record">
+ <div class="card"><h2>The Orb record</h2>
+  <div class="forecast" id="rechead">0R / 0W</div>
+  <div class="mut" id="recsub">No graded windows yet on this device.</div>
+  <canvas class="mini" id="spark" aria-label="Win rate sparkline" style="margin-top:12px"></canvas>
+  <div class="legend">Sparkline = running win % as windows grade · green dot = right · pink dot = wrong.</div>
+  <div class="dots" id="recdots" style="margin-top:8px"></div>
+  <div class="rows" id="recrows" style="margin-top:8px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+   <button id="exportbtn">Export record JSON</button>
+   <button id="sharebtn">Share card</button>
+  </div></div>
+ <div class="card"><h2>Recent windows</h2><div class="rows" id="recentrows"><div><span class="mut">Nothing graded yet — leave the Orb open through a close.</span></div></div></div>
+</section>
+
+<section class="tab" id="tab-more" aria-label="More">
+ <div class="card"><h2>Widget preview</h2>
+  <div class="widget" role="img" aria-label="Home screen widget preview">
+   <div class="orbmini"></div><div style="font-weight:900;letter-spacing:1px">THE ORB</div>
+   <div style="font-size:34px;font-weight:900" id="wPct">—%</div>
+   <div id="wSide">—</div><div class="small" style="opacity:.8" id="wNote">—</div>
+  </div>
+  <p class="small mut" style="text-align:center">Glance view: side, exact %, state, time left. Add this page to your Home Screen for the app feel.</p></div>
+
+ <div class="card"><h2>Share card v2</h2>
+  <p class="small mut">One tap makes a clean card: orb, side, exact %, forecast end, cones, flip risk, state, record. Paper only, losses included.</p>
+  <button id="sharebtn2" style="width:100%">Make share card</button></div>
+
+ <div class="card"><h2>Market feed (optional)</h2>
+  <p class="small mut">The forecast is market-blind and works without this. A market feed only adds ask / fair / max / EV, divergence, and the official target. Paste a feed base URL that serves <code>/markets</code> for the BTC 15-minute series.</p>
+  <input id="feedurl" type="url" inputmode="url" placeholder="https://your-feed.example" aria-label="Market feed base URL">
+  <div style="display:flex;gap:8px;margin-top:10px"><button id="feedsave" style="flex:1">Save feed</button><button id="feedclear" style="flex:1">Clear</button></div>
+  <div class="small mut" id="feedstatus" style="margin-top:8px"></div></div>
+
+ <div class="card"><h2>Settings</h2><div class="rows">
+  <div><span>LOCKED haptic buzz</span><button id="hapticbtn" aria-pressed="true">On</button></div>
+  <div><span>Reduce motion</span><button id="motionbtn" aria-pressed="false">Off</button></div>
+  <div><span>Larger text</span><button id="textbtn" aria-pressed="false">Off</button></div>
+  <div><span>Theme</span><button id="themebtn2">Dark navy</button></div>
+ </div></div>
+
+ <div class="card"><h2>Learn the Orb</h2><div class="rows small">
+  <div><span><b>End-price forecast</b></span><span>Median price the Orb expects at close, with 50% and 80% cones. A cone is a range, not a promise.</span></div>
+  <div><span><b>LOCKED</b></span><span>Late window, high %, low flip risk, distance holding. Still paper, still can lose.</span></div>
+  <div><span><b>WAIT / NOT LOCKED</b></span><span>The Orb refuses to dress up a coin flip. Exact % stays on screen either way.</span></div>
+  <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
+  <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
+  <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
+ </div></div>
+
+ <div class="card"><h2>Health</h2><div class="rows small" id="healthrows"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button id="errcopy" style="flex:1">Copy error log</button><button id="errclear" style="flex:1">Clear</button></div></div>
+
+ <div class="card"><h2>About</h2>
+  <p class="small mut">The Orb is a paper-only probability and risk tool. It places no orders, holds no funds, and guarantees nothing. Direction, value, and bankroll protection are separate jobs: a strong read at a bad price is still a bad trade. Record is public on this device, losses included.</p></div>
+</section>
+</main>
+</div>
+
+<nav aria-label="Main tabs">
+ <button data-tab="call" aria-selected="true">🔮<br>Call</button>
+ <button data-tab="chart" aria-selected="false">〰️<br>Chart</button>
+ <button data-tab="record" aria-selected="false">▦<br>Record</button>
+ <button data-tab="more" aria-selected="false">•••<br>More</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" aria-live="polite" id="announcer"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt$=v=>v==null||!isFinite(v)?'—':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct=v=>v==null||!isFinite(v)?'—':v.toFixed(1)+'%';
+const sgn$=v=>(v>=0?'+':'−')+'$'+Math.abs(v).toFixed(2);
+function phi(z){return .5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+function phiInv(p){p=clamp(p,.001,.999);const a=[-3.969683028665376e1,2.209460984245205e2,-2.759285984469534e2,1.383577518672690e2,-3.066479806614716e1,2.506628277459239];const b=[-5.447609879822406e1,1.615858368580409e2,-1.556989798598866e2,6.680131188771972e1,-1.328068155288572e1];const c=[-7.784894002430293e-3,-3.223964580411365e-1,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];const d=[7.784695709041462e-3,3.224671290700398e-1,2.445134137142996,3.754408661907416];const pl=.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
+ mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
+ theme:store.get('orbTheme','navy'),haptics:store.get('orbHaptics',true),
+ feed:store.get('orbFeed',''),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
+window.addEventListener('error',e=>{S.errs.unshift({t:Date.now(),m:String(e.message||'error').slice(0,160)});S.errs=S.errs.slice(0,20);store.set('orbErrs',S.errs)});
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+function announce(m){$('announcer').textContent=m}
+async function jget(u,ms){const c=new AbortController();const id=setTimeout(()=>c.abort(),ms||6000);
+ try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(id)}}
+function acceptSpot(v,src){if(!v||!isFinite(v))return;S.spot=v;S.spotT=Date.now();S.spotSrc=src;fastRender()}
+let lastFast=0,fastTimer=null;
+function fastRender(){const now=Date.now();if(now-lastFast>=250){lastFast=now;render()}else if(!fastTimer){fastTimer=setTimeout(()=>{fastTimer=null;lastFast=Date.now();render()},250-(now-lastFast))}}
+/* ---- feeds: spot websocket + REST, candles, tape, optional market ---- */
+function wsCoinbase(){try{const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');
+ ws.onopen=()=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker']}));
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='ticker'&&m.price){S.cb=+m.price;acceptSpot(+m.price,'Coinbase live')}}catch(_){}};
+ ws.onclose=()=>setTimeout(wsCoinbase,3000);ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){}}
+function wsKraken(){try{const ws=new WebSocket('wss://ws.kraken.com/v2');
+ ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD']}}));
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);const d=m.data&&m.data[0];if(d&&d.last){S.kr=+d.last;if(Date.now()-S.spotT>1500)acceptSpot(+d.last,'Kraken live')}}catch(_){}};
+ ws.onclose=()=>setTimeout(wsKraken,4000);ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){}}
+async function pollSpot(){try{const r=await Promise.race([
+  jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(d=>+d.price),
+  jget('https://api.kraken.com/0/public/Ticker?pair=XBTUSD').then(d=>+Object.values(d.result)[0].c[0])]);
+  if(Date.now()-S.spotT>1200)acceptSpot(r,'REST')}catch(e){}}
+let candleBusy=false;
+async function pollCandles(){if(candleBusy)return;candleBusy=true;try{
+ const rows=await jget('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60');
+ S.candles=rows.map(r=>({t:r[0]*1000,l:r[1],h:r[2],o:r[3],c:r[4],v:r[5]})).sort((a,b)=>a.t-b.t).slice(-240);
+ }catch(e){}candleBusy=false;render()}
+let tapeBusy=false;
+async function pollTape(){if(tapeBusy)return;tapeBusy=true;try{
+ const rows=await jget('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=100');
+ let buy=0,sell=0;for(const r of rows){const sz=+r.size||0;if(r.side==='sell')buy+=sz;else sell+=sz}
+ if(buy+sell>0){S.tape={buy:buy/(buy+sell),n:rows.length};S.tapeT=Date.now()}
+ }catch(e){}tapeBusy=false}
+async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
+ const d=await jget(S.feed.replace(/\/$/,'')+'/markets');
+ const ms=(d.markets||[]).filter(m=>m.status==='active'||m.status==='open'||!m.status);
+ ms.sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
+ const now=Date.now();S.mkt=ms.find(m=>new Date(m.close_time)>now)||ms[0]||null;S.mktT=Date.now();
+ }catch(e){}}
+function refreshAll(){pollSpot();pollCandles();pollTape();pollMarket();render()}
+/* ---- window + target ---- */
+function windowInfo(now){const start=Math.floor(now/900000)*900000;return{start,end:start+900000,key:String(start),
+ label:new Date(start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'–'+
+       new Date(start+900000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}}
+function targetFor(w){if(S.mkt&&S.mkt.floor_strike&&Math.abs(new Date(S.mkt.close_time)-w.end)<60000)
+   return{v:+S.mkt.floor_strike,src:'official target from market feed'};
+ const c=S.candles.find(c=>c.t===w.start);if(c)return{v:c.o,src:'window-open spot estimate'};
+ const before=[...S.candles].reverse().find(c=>c.t<w.start);if(before)return{v:before.c,src:'last candle before open (estimate)'};
+ return{v:S.spot,src:'first spot seen (estimate)'}}
+/* ---- indicators ---- */
+function ema(vals,n){if(vals.length<n)return null;const k=2/(n+1);let e=vals.slice(0,n).reduce((a,b)=>a+b,0)/n;
+ for(let i=n;i<vals.length;i++)e=vals[i]*k+e*(1-k);return e}
+function rsi(vals,n){n=n||14;if(vals.length<n+1)return null;let g=0,l=0;
+ for(let i=vals.length-n;i<vals.length;i++){const d=vals[i]-vals[i-1];if(d>0)g+=d;else l-=d}
+ if(l===0)return 100;const rs=(g/n)/(l/n);return 100-100/(1+rs)}
+function sigma1m(cs){const r=[];for(let i=1;i<cs.length;i++)if(cs[i-1].c>0)r.push(Math.log(cs[i].c/cs[i-1].c));
+ const tail=r.slice(-60);if(tail.length<8)return 0.0009;const m=tail.reduce((a,b)=>a+b,0)/tail.length;
+ const sd=Math.sqrt(tail.reduce((a,b)=>a+(b-m)*(b-m),0)/tail.length);return clamp(sd,0.00025,0.004)}
+function effRatio(cs,n){const tail=cs.slice(-(n||20));if(tail.length<5)return null;
+ let path=0;for(let i=1;i<tail.length;i++)path+=Math.abs(tail[i].c-tail[i-1].c);
+ return path>0?Math.abs(tail[tail.length-1].c-tail[0].c)/path:null}
+/* ---- the Orb read: market-blind end-price forecast ---- */
+function compute(now){
+ const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
+ if(!spot)return{w,mins,ready:false};
+ const tg=targetFor(w),target=tg.v,cs=S.candles,closes=cs.map(c=>c.c);
+ const sig=sigma1m(cs),spread=Math.max(1,spot*sig*Math.sqrt(Math.max(mins,.25)));
+ const dist=spot-target,z=dist/spread;
+ let pUp=phi(z);const parts=[['Distance vs typical move',z,2.0]];
+ const e9=ema(closes,9),e21=ema(closes,21),e200=ema(closes,200);
+ const trend=(e9&&e21)?clamp((e9-e21)/(spot*0.001),-1,1):0;parts.push(['EMA 9/21 trend',trend,2.2]);
+ const trend200=(e21&&e200)?clamp((e21-e200)/(spot*0.002),-1,1):0;parts.push(['EMA 21/200 backdrop',trend200,1.2]);
+ const r=rsi(closes);let rsiScore=r==null?0:clamp((r-50)/25,-1,1);if(r>75||r<25)rsiScore*=.45;
+ parts.push(['RSI momentum',rsiScore,1.2]);
+ let vwap=null;{let pv=0,vv=0;for(const c of cs.slice(-120)){const tp=(c.h+c.l+c.c)/3;pv+=tp*c.v;vv+=c.v}if(vv>0)vwap=pv/vv}
+ const vwapScore=vwap?clamp((spot-vwap)/(spot*0.0015),-1,1):0;parts.push(['Price vs VWAP',vwapScore,1.6]);
+ const flowScore=S.tape?clamp((S.tape.buy-.5)*2.4,-1,1):0;parts.push(['Buyers vs sellers flow',flowScore,1.8]);
+ const last3=cs.slice(-3);const struct=last3.length?clamp(last3.reduce((a,c)=>a+(c.c-c.o),0)/(spot*0.0012),-1,1):0;
+ parts.push(['Recent candle structure',struct,1.2]);
+ const chartAdj=clamp(parts.slice(1).reduce((a,p)=>a+p[1]*p[2],0),-10,10);
+ pUp=clamp(pUp+chartAdj/100,.02,.98);
+ const side=pUp>=.5?'UP':'DOWN';let conf=(side==='UP'?pUp:1-pUp)*100;
+ /* regime, disagreement, decay, rug — penalties toward 50, never flip alone */
+ const er=effRatio(cs),regime=er==null?'—':er<.18?'CHOP':sig>.0018?'VOLATILE':'TREND';
+ const sideSign=side==='UP'?1:-1;
+ let sup=0,opp=0;const oppNames=[];
+ for(const[name,score,wt]of parts){const s=score*sideSign;if(s>.08)sup+=wt*Math.min(1,Math.abs(score));else if(s<-.08){opp+=wt*Math.min(1,Math.abs(score));oppNames.push(name)}}
+ const disagree=(sup+opp)>0?Math.round(opp/(sup+opp)*100):0;
+ const agree=100-disagree;
+ if(!S.firstSeen[w.key]||S.firstSeen[w.key].side!==side)S.firstSeen[w.key]={side,t:now,spot};
+ const sigAge=(now-S.firstSeen[w.key].t)/60000;
+ const confirmed=(spot-S.firstSeen[w.key].spot)*sideSign>spread*.15;
+ const decay=confirmed?0:clamp((sigAge-3)*.5,0,4);
+ const wicks=cs.filter(c=>c.t>=w.start&&((c.h-target)*(c.l-target)<0)).length;
+ const xchg=(S.cb&&S.kr)?Math.abs(S.cb-S.kr):null;
+ const rugParts=[
+  ['Volatility spike',clamp((sig-.0012)/.0016,0,1)*22],
+  ['Flow against the call',clamp(-flowScore*sideSign,0,1)*20],
+  ['Fragile distance',clamp(1-Math.abs(z)/1.2,0,1)*18],
+  ['Late-window decay',mins<2?14:mins<4?7:0],
+  ['Target wicks / fakeouts',clamp(wicks/3,0,1)*12],
+  ['Cross-exchange gap',xchg==null?0:clamp(xchg/40,0,1)*14]];
+ const rug=Math.round(clamp(rugParts.reduce((a,p)=>a+p[1],0),0,100));
+ const rugLevel=rug>=65?'Severe':rug>=45?'High':rug>=30?'Watch':'Low';
+ let penalty=(rug>=65?9:rug>=45?5:rug>=30?2:0)+decay+(disagree>=45?3:disagree>=30?1.5:0)+(regime==='CHOP'?2:regime==='VOLATILE'?1.5:0);
+ penalty=Math.min(penalty,14);
+ conf=Math.max(50.5,conf-penalty);pUp=side==='UP'?conf/100:1-conf/100;
+ const flip=100-conf;
+ const median=target+spread*phiInv(pUp);
+ const cone50=[median-.674*spread,median+.674*spread],cone80=[median-1.282*spread,median+1.282*spread];
+ const touch=clamp(2*(1-phi(Math.abs(dist)/spread))*100,.1,99.9);
+ const stale=now-S.spotT>10000;
+ let state,reason;
+ if(stale){state='NOT LOCKED';reason='Feed stale — the Orb never locks on old prices.'}
+ else if(mins<=7&&conf>=88&&flip<=12&&z*sideSign>=1.25){state='LOCKED';reason='Late, strong, distance holding.'}
+ else if(mins<=5&&conf>=80&&flip<=20&&z*sideSign>=1){state='LOCKED';reason='Late window, distance holding, flip risk contained.'}
+ else if(mins>10&&conf<60){state='WAIT';reason='Early and close — let the window show its hand.'}
+ else if(rug>=30){state='NOT LOCKED';reason='Rug risk '+rugLevel.toLowerCase()+' '+rug+'/100 — warning only, not proof.'}
+ else if(disagree>=45){state='NOT LOCKED';reason='Signals disagree: '+oppNames.slice(0,3).join(', ')+'.'}
+ else if(conf>=65&&flip<=35&&z*sideSign>=-.1){state=side;reason='Real lean, not a lock yet.'}
+ else{state='NOT LOCKED';reason=conf<60?'Coin-flip territory — exact % shown, certainty not manufactured.':'Lead is fragile (flip risk '+flip.toFixed(1)+'%).'}
+ const grade=conf>=80&&agree>=70?'A':conf>=68?'B':conf>=58?'C':'D';
+ const mkt=S.mkt&&Math.abs(new Date(S.mkt.close_time)-w.end)<60000?S.mkt:null;
+ const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
+ const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
+ const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,
+  touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
+  state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty};
+}
+function cardFor(prob,ask){if(ask==null||!(ask>0))return null;const fair=prob*100;
+ const fee=7*ask*(1-ask);const max=fair-fee-5;const ev=fair-ask*100-fee;
+ return{ask:ask*100,fair,max,ev,ok:ask*100<=max}}
+/* ---- record: own, local, honest ---- */
+function loadRecord(){return store.get('orbRecordV1',{windows:{},graded:[]})}
+function saveRecord(r){store.set('orbRecordV1',r)}
+function recordTick(c,now){if(!c.ready)return;const r=loadRecord();let changed=false;
+ for(const k of Object.keys(r.windows)){const rec=r.windows[k];
+  if(+k+900000<=now&&!rec.graded){const endSpot=rec.lastSpot;
+   if(endSpot!=null&&rec.target!=null){const settled=endSpot>=rec.target?'UP':'DOWN';
+    rec.graded=true;rec.settled=settled;rec.right=settled===rec.side;rec.endSpot=endSpot;
+    r.graded.push(rec)}else{rec.graded=true;rec.ungraded='no closing spot seen'}
+   changed=true}}
+ const k=c.w.key;
+ if(!r.windows[k]){r.windows[k]={key:k,start:c.w.start,label:c.w.label,side:c.side,conf:+c.conf.toFixed(1),
+   forecast:Math.round(c.median),target:c.target,ask:c.side==='UP'?c.yesAsk:c.noAsk,firstT:now,lastSpot:c.spot};changed=true}
+ else{const rec=r.windows[k];if(!rec.graded&&(Math.abs((rec.lastSpot||0)-c.spot)>.01)){rec.lastSpot=c.spot;changed=true}}
+ if(changed)saveRecord(r);return r}
+function recordStats(r){const g=r.graded.filter(x=>x.right!=null);const right=g.filter(x=>x.right).length;
+ let book=0,bookN=0,bw=0,bl=0;for(const x of g){if(x.ask>0){const contracts=5/x.ask;const fee=.07*x.ask*(1-x.ask)*contracts;
+  book+=x.right?(contracts-5-fee):(-5-fee);bookN++;x.right?bw++:bl++}}
+ let streak=0;for(let i=g.length-1;i>=0;i--){if(i===g.length-1||g[i].right===g[g.length-1].right)streak++;else break}
+ return{g,right,wrong:g.length-right,pct:g.length?right/g.length*100:null,book,bookN,bw,bl,
+  streak:g.length?streak:0,streakRight:g.length?g[g.length-1].right:null}}
+/* ---- rendering ---- */
+function setRows(id,rows){const sig=rows.map(r=>r.join('|')).join('~');if(S.sig[id]===sig)return;S.sig[id]=sig;
+ $(id).innerHTML=rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')}
+let rugHidden=store.get('orbRugHidden',{});
+function render(){if(document.hidden)return;const now=Date.now();const c=compute(now);S.last=c;
+ const live=c.ready&&!c.stale;$('livedot').className='dot'+(live?'':' stale');
+ $('livetext').textContent=!c.ready?'CONNECTING':live?'LIVE':'DELAYED';
+ if(!c.ready)return;
+ const rec=recordTick(c,now),st=recordStats(rec);
+ const sideArrow=c.side==='UP'?'▲':'▼';
+ $('stSide').textContent=sideArrow+' '+c.side;$('stSide').className='side '+(c.side==='UP'?'up':'down');
+ $('stPct').textContent=fmtPct(c.conf);$('stState').textContent=c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT':'🔓 '+c.state;
+ $('stTimer').textContent=c.mins.toFixed(1)+'m left';
+ $('windowlabel').textContent=c.w.label+' ET window · '+c.mins.toFixed(1)+'m left · grade '+c.grade;
+ $('orbpct').textContent=fmtPct(c.conf);$('orbside').textContent=sideArrow+' '+c.side+' LEAN';
+ $('orbhero').className='orbhero'+(c.state==='LOCKED'?' locked':c.rug>=45?' rug':'');
+ const stateTxt=c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT — '+c.side+' lean':'🔓 NOT LOCKED — '+c.side+' lean';
+ $('state').textContent=stateTxt;$('state').className='state '+(c.side==='UP'?'up':'down');
+ $('statereason').textContent=c.reason+(S.mode==='patient'?(c.state==='LOCKED'?' Patient: acting (paper).':' Patient: sitting out until LOCKED.'):'');
+ $('forecast').textContent='End ≈ '+fmt$(c.median);
+ $('cones').textContent='50% cone '+fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1])+' · 80% cone '+fmt$(c.cone80[0])+' – '+fmt$(c.cone80[1]);
+ $('spot').textContent=fmt$(c.spot);$('spotage').textContent=S.spotSrc+' · '+Math.max(0,Math.round((now-S.spotT)/1000))+'s old';
+ $('target').textContent=fmt$(c.target);$('targetnote').textContent=c.targetSrc;
+ $('distance').textContent=sgn$(c.dist);$('distance').className='v '+(c.dist>=0?'up':'down');
+ $('distnote').textContent='typical remaining move ≈ $'+c.spread.toFixed(0)+' · z '+c.z.toFixed(2);
+ $('papercall').textContent=(S.mode==='patient'&&c.state!=='LOCKED')?'SIT OUT':'PAPER '+c.side;
+ $('papercall').className='v '+(c.side==='UP'?'up':'down');
+ /* rug pill */
+ const pill=$('rugpill'),hiddenAt=rugHidden[c.w.key];
+ const showRug=c.rug>=30&&!(hiddenAt!=null&&c.rug<=hiddenAt+14);
+ pill.className=showRug?'show':'';pill.style.display=showRug?'block':'none';
+ if(showRug){pill.textContent='🧶 Rug risk: '+c.rugLevel+' · '+c.rug+'/100 · Not locked ▾';
+  pill.setAttribute('aria-label','Rug risk '+c.rugLevel+', '+c.rug+' out of 100. Call not locked. Tap for details.');
+  $('rugdetail').innerHTML=c.rugParts.filter(p=>p[1]>1).map(p=>p[0]+' +'+Math.round(p[1])).join(' · ')+
+   '<br>Confidence lowered by risk penalties (−'+c.penalty.toFixed(1)+' pts total). Paper lean stays '+c.side+'. Warning only — not proof of a rug pull. <button id="rughide" style="min-height:44px">Hide this window</button>';
+  const hb=$('rughide');if(hb)hb.onclick=()=>{rugHidden[c.w.key]=c.rug;store.set('orbRugHidden',rugHidden);$('rugdetail').style.display='none';render()}}
+ else $('rugdetail').style.display='none';
+ /* gauges */
+ const arcLen=408;$('gaugearc').setAttribute('stroke-dasharray',(arcLen*c.conf/100)+' 999');
+ const ang=Math.PI*(1-c.conf/100);
+ $('needle').setAttribute('x2',160+110*Math.cos(ang));$('needle').setAttribute('y2',165-110*Math.sin(ang));
+ $('gaugepct').textContent=fmtPct(c.conf);$('gaugelive').textContent=live?'live':'delayed';
+ $('flipfill').style.width=clamp(c.flip/60*100,0,100)+'%';
+ $('fliplabel').textContent=(c.flip<=20?'LOW':c.flip<=35?'GUARDED':'HIGH')+' · '+fmtPct(c.flip);
+ $('flipmeter').setAttribute('aria-valuenow',c.flip.toFixed(1));
+ $('flipnote').textContent='Flip index '+Math.min(100,Math.round(c.flip*2))+'/100 · gate ≤35% for a real lean.';
+ $('touch').textContent=fmtPct(c.touch)+' (touch ≠ settle)';
+ $('agree').textContent=c.agree+'%'+(c.oppNames.length?' · against: '+c.oppNames.slice(0,2).join(', '):'');
+ $('grade').textContent=c.grade+' · regime '+c.regime;
+ $('onething').textContent=c.rug>=45?'Rug risk '+c.rug+'/100':Math.abs(c.z)<.35?'Distance — coin-flip zone':c.flip>35?'Flip risk '+fmtPct(c.flip):'Distance holding at '+sgn$(c.dist);
+ if(S.tape){const b=Math.round(S.tape.buy*100);$('buybar').style.width=b+'%';$('sellbar').style.width=(100-b)+'%';
+  $('flowverdict').textContent=b>=55?'▲ Buyers pressing '+b+'%':b<=45?'▼ Sellers pressing '+(100-b)+'%':'◆ Balanced '+b+'% buyers';
+  $('flownote').textContent='green = buyers · pink = sellers · last '+S.tape.n+' trades'}
+ /* forecast vs market + dual cards */
+ $('orbpup').textContent=fmtPct(c.pUp*100);
+ $('mktpup').textContent=c.mktUp==null?'not connected':fmtPct(c.mktUp);
+ $('diverg').textContent=c.mktUp==null?'—':((c.pUp*100-c.mktUp)>=0?'+':'')+(c.pUp*100-c.mktUp).toFixed(1)+' pts';
+ const up=cardFor(c.pUp,c.yesAsk),dn=cardFor(1-c.pUp,c.noAsk);
+ const cardHtml=x=>x?[['Ask',x.ask.toFixed(1)+'¢'],['Fair',x.fair.toFixed(1)+'¢'],['Max pay',x.max.toFixed(1)+'¢'],['EV after fees',(x.ev>=0?'+':'')+x.ev.toFixed(1)+'¢'],['Verdict',x.ok?'ask within max':'ask above max']]
+   :[['Ask','—'],['Fair','—'],['Max pay','—'],['EV','not guessed']];
+ setRows('upcard',cardHtml(up));setRows('downcard',cardHtml(dn));
+ $('marketnote').textContent=c.mktUp==null?'Ask / fair / max / EV need a market feed. Connect one in More — values are never guessed. The forecast itself never uses the ask.'
+   :'Market is the price to beat only. The Orb forecast never uses the ask.';
+ /* full sections */
+ setRows('callrows',[['Window',c.w.label+' ET'],['Orb call',sideArrow+' '+c.side+' '+fmtPct(c.conf)],
+  ['P(UP) / P(DOWN)',fmtPct(c.pUp*100)+' / '+fmtPct((1-c.pUp)*100)],['Forecast end',fmt$(c.median)],
+  ['50% cone',fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1])],['80% cone',fmt$(c.cone80[0])+' – '+fmt$(c.cone80[1])],
+  ['State',stateTxt],['Paper decision',$('papercall').textContent+' (hypothetical)'],
+  ['Record',st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'')]]);
+ setRows('breakrows',c.parts.map(p=>[p[0],(p[1]>=0?'+':'')+p[1].toFixed(2)+' × '+p[2]]).concat([
+  ['Chart adjustment',(c.chartAdj>=0?'+':'')+c.chartAdj.toFixed(1)+' pts (capped ±10)'],
+  ['Risk penalties','−'+c.penalty.toFixed(1)+' pts toward 50%']]));
+ setRows('riskrows',[['Flip risk',fmtPct(c.flip)],['Rug risk',c.rugLevel+' · '+c.rug+'/100'],
+  ['Regime',c.regime+(c.er!=null?' · efficiency '+c.er.toFixed(2):'')],
+  ['Disagreement',c.disagree+'%'],['Signal age / decay',c.sigAge.toFixed(1)+'m / −'+c.decay.toFixed(1)+' pts'],
+  ['Target wicks this window',String(c.wicks)],['Cross-exchange gap',c.xchg==null?'—':'$'+c.xchg.toFixed(2)],
+  ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale']]);
+ const warns=[];
+ if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
+ if(c.flip>35)warns.push(['⚠️ Flip risk',fmtPct(c.flip)+' > 35% gate']);
+ if(c.disagree>=30)warns.push(['⚠️ Disagreement',c.disagree+'% — '+c.oppNames.slice(0,2).join(', ')]);
+ if(c.regime==='CHOP')warns.push(['⚠️ Chop regime','trend signals weak here']);
+ if(c.stale)warns.push(['⚠️ Stale feed','waiting for fresh spot']);
+ if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
+ if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
+ setRows('warnrows',warns.length?warns:[['✅ Clean window','no refusal reasons right now']]);
+ const chartRows=[['Spot',fmt$(c.spot)],['Target',fmt$(c.target)+' ('+c.targetSrc+')'],
+  ['EMA 9 / 21',fmt$(c.e9)+' / '+fmt$(c.e21)],['RSI',c.r==null?'—':c.r.toFixed(1)],
+  ['VWAP',fmt$(c.vwap)],['Volatility (1m σ)',(c.sig*100).toFixed(3)+'%'],
+  ['Typical remaining move','$'+c.spread.toFixed(0)]];
+ setRows('chartrows',chartRows);setRows('charttabrows',chartRows);
+ setRows('evrows',[['Graded windows',String(st.g.length)],['Right / wrong',st.right+' / '+st.wrong],
+  ['Win %',st.pct==null?'—':fmtPct(st.pct)],['Streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
+  ['$5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
+  ['Not recorded','windows never opened here are not counted']]);
+ /* record tab */
+ $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
+ $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—')+' · graded vs target estimate, tie = UP')
+   :'No graded windows yet on this device. Leave the Orb open through a close.';
+ $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
+ setRows('recrows',[['Evidence',st.g.length+' graded windows'],['$5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
+  ['Mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—']]);
+ setRows('recentrows',st.g.slice(-12).reverse().map(x=>[x.label+' · '+x.side+' '+fmtPct(x.conf),
+   (x.right?'✅ right':'❌ wrong')+' · settled '+x.settled]));
+ /* widget preview */
+ $('wPct').textContent=fmtPct(c.conf);$('wSide').textContent=sideArrow+' '+c.side+' · '+stateTxt;
+ $('wNote').textContent='End ≈ '+fmt$(c.median)+' · '+c.mins.toFixed(1)+'m left · flip '+fmtPct(c.flip);
+ setRows('healthrows',[['Spot feed',live?'LIVE · '+S.spotSrc:'DELAYED'],['Candles',S.candles.length+' one-minute'],
+  ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?(c.mktUp!=null?'connected':'saved, no data yet'):'not connected (forecast unaffected)'],
+  ['Errors on device',String(S.errs.length)]]);
+ if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
+  if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
+ S.lastState=c.state;
+ drawCharts(c,st);
+}
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();
+ if(r.width<10)return null;cv.width=r.width*dpr;cv.height=r.height*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
+ return{x,w:r.width,h:r.height}}
+function drawPrice(cv,c,cone){const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s;
+ const cs=S.candles.slice(-60);if(cs.length<3||!c.ready)return;
+ const vals=cs.map(k=>k.c).concat([c.target,c.spot,c.cone80[0],c.cone80[1]]);
+ let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.12||10;lo-=pad;hi+=pad;
+ const X=i=>10+(w-70)*i/(cs.length+8),Y=v=>10+(h-30)*(1-(v-lo)/(hi-lo));
+ x.clearRect(0,0,w,h);
+ if(cone){const x0=X(cs.length-1),x1=X(cs.length+7);
+  x.fillStyle='rgba(167,139,250,.22)';x.beginPath();x.moveTo(x0,Y(c.spot));x.lineTo(x1,Y(c.cone80[1]));x.lineTo(x1,Y(c.cone80[0]));x.closePath();x.fill();
+  x.fillStyle='rgba(167,139,250,.38)';x.beginPath();x.moveTo(x0,Y(c.spot));x.lineTo(x1,Y(c.cone50[1]));x.lineTo(x1,Y(c.cone50[0]));x.closePath();x.fill();
+  x.fillStyle='#f9a8d4';x.beginPath();x.arc(x1,Y(c.median),6,0,7);x.fill()}
+ x.strokeStyle='#fbbf24';x.setLineDash([7,6]);x.lineWidth=2;x.beginPath();x.moveTo(0,Y(c.target));x.lineTo(w,Y(c.target));x.stroke();x.setLineDash([]);
+ x.fillStyle='#fbbf24';x.font='bold 12px sans-serif';x.fillText('target '+fmt$(c.target),12,Y(c.target)-6);
+ x.strokeStyle='rgba(11,31,69,.65)';x.lineWidth=6;x.lineJoin='round';x.beginPath();
+ cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
+ x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();
+ cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
+ x.fillStyle='#fff';x.font='bold 13px sans-serif';x.fillText(fmt$(c.spot),Math.min(w-110,X(cs.length-1)+8),Y(c.spot)-8)}
+function drawRsi(){const cv=$('rsiChart');const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s;
+ const closes=S.candles.map(c=>c.c);const pts=[];for(let i=15;i<closes.length;i++){const r=rsi(closes.slice(0,i+1));if(r!=null)pts.push(r)}
+ x.clearRect(0,0,w,h);if(pts.length<3)return;
+ const Y=v=>8+(h-16)*(1-v/100);
+ x.strokeStyle='#fb7185';x.setLineDash([5,5]);x.beginPath();x.moveTo(0,Y(70));x.lineTo(w,Y(70));x.stroke();
+ x.strokeStyle='#34d399';x.beginPath();x.moveTo(0,Y(30));x.lineTo(w,Y(30));x.stroke();x.setLineDash([]);
+ x.strokeStyle='#a78bfa';x.lineWidth=3;x.beginPath();
+ pts.slice(-60).forEach((v,i,a)=>{const px=8+(w-16)*i/(a.length-1);i?x.lineTo(px,Y(v)):x.moveTo(px,Y(v))});x.stroke();
+ x.fillStyle='#a78bfa';x.font='bold 13px sans-serif';x.fillText('RSI '+pts[pts.length-1].toFixed(1),12,20)}
+function drawSpark(st){const cv=$('spark');const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s;x.clearRect(0,0,w,h);
+ x.strokeStyle='#7dd3fc';x.setLineDash([5,5]);x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();x.setLineDash([]);
+ if(!st.g.length){x.fillStyle='#a9bde0';x.font='13px sans-serif';x.fillText('Win % sparkline appears after first graded window',12,h/2-10);return}
+ let r=0;const pts=st.g.map((g,i)=>{if(g.right)r++;return r/(i+1)*100});
+ x.strokeStyle='#34d399';x.lineWidth=3;x.beginPath();
+ pts.forEach((v,i)=>{const px=8+(w-16)*(pts.length===1?.5:i/(pts.length-1)),py=8+(h-16)*(1-v/100);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ x.fillStyle='#34d399';x.font='bold 13px sans-serif';x.fillText(fmtPct(pts[pts.length-1]),12,20)}
+function drawCharts(c,st){if($('tab-chart').classList.contains('on')){drawPrice($('mainChart'),c,true);drawRsi()}
+ if(!$('fullwrap').hidden&&$('sec-charts').open)drawPrice($('coneChart'),c,true);
+ if($('tab-record').classList.contains('on'))drawSpark(st)}
+/* ---- UI wiring ---- */
+function setMode(m){S.mode=m;store.set('orbMode',m);
+ $('modeEarly').setAttribute('aria-pressed',m==='early');$('modePatient').setAttribute('aria-pressed',m==='patient');
+ $('modenote').textContent=m==='early'?'Early: paper lean shown every window.':'Patient: acts (paper) only on LOCKED, otherwise sits out.';render()}
+function setView(v){S.view=v;store.set('orbView',v);
+ $('viewCond').setAttribute('aria-pressed',v==='condensed');$('viewFull').setAttribute('aria-pressed',v==='full');
+ $('fullwrap').hidden=v!=='full';render()}
+function setTheme(t){S.theme=t;store.set('orbTheme',t);document.documentElement.dataset.theme=t;
+ $('themebtn').textContent=t==='navy'?'🌌 Navy':'☀️ Light';$('themebtn2').textContent=t==='navy'?'Dark navy':'Light';render()}
+$('modeEarly').onclick=()=>setMode('early');$('modePatient').onclick=()=>setMode('patient');
+$('viewCond').onclick=()=>setView('condensed');$('viewFull').onclick=()=>setView('full');
+$('themebtn').onclick=()=>setTheme(S.theme==='navy'?'light':'navy');
+$('themebtn2').onclick=()=>setTheme(S.theme==='navy'?'light':'navy');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));render()});
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const el=$(b.dataset.jump);el.open=true;
+ el.scrollIntoView({behavior:document.body.classList.contains('reducemotion')?'auto':'smooth',block:'start'})});
+const openState=store.get('orbFullOpen',{});
+document.querySelectorAll('details.card').forEach(d=>{if(openState[d.id]!=null)d.open=openState[d.id];
+ d.addEventListener('toggle',()=>{openState[d.id]=d.open;store.set('orbFullOpen',openState);render()})});
+$('rugpill').onclick=()=>{const d=$('rugdetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('rugpill').setAttribute('aria-expanded',open)};
+function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
+ paint(store.get(key,false));b.onclick=()=>{const v=!store.get(key,false);store.set(key,v);paint(v);apply(v)};apply(store.get(key,false))}
+toggleBtn('motionbtn','orbReduceMotion',v=>document.body.classList.toggle('reducemotion',v));
+toggleBtn('textbtn','orbLargeText',v=>document.body.classList.toggle('largetext',v));
+$('hapticbtn').textContent=S.haptics?'On':'Off';$('hapticbtn').setAttribute('aria-pressed',S.haptics);
+$('hapticbtn').onclick=()=>{S.haptics=!S.haptics;store.set('orbHaptics',S.haptics);
+ $('hapticbtn').textContent=S.haptics?'On':'Off';$('hapticbtn').setAttribute('aria-pressed',S.haptics);
+ if(S.haptics&&navigator.vibrate)navigator.vibrate(40)};
+$('feedurl').value=S.feed;$('feedstatus').textContent=S.feed?'Feed saved: '+S.feed:'No market feed connected.';
+$('feedsave').onclick=()=>{S.feed=$('feedurl').value.trim();store.set('orbFeed',S.feed);
+ $('feedstatus').textContent=S.feed?'Feed saved. Checking…':'No market feed connected.';pollMarket().then(render);toast('Feed saved')};
+$('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed','');S.mkt=null;
+ $('feedstatus').textContent='No market feed connected.';render()};
+$('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
+$('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify(loadRecord(),null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+/* share card v2 */
+async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live feed');return}
+ const rec=loadRecord(),st=recordStats(rec);
+ const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const x=cv.getContext('2d');
+ const bg=x.createLinearGradient(0,0,0,1350);bg.addColorStop(0,'#0b1f45');bg.addColorStop(1,'#07142e');
+ x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+ const orb=x.createRadialGradient(430,330,40,540,470,330);
+ orb.addColorStop(0,'#ffffff');orb.addColorStop(.25,'#7dd3fc');orb.addColorStop(.6,'#818cf8');orb.addColorStop(1,'#2e1065');
+ x.fillStyle=orb;x.beginPath();x.arc(540,470,300,0,7);x.fill();
+ x.textAlign='center';x.fillStyle='#f2f6ff';
+ x.font='900 64px Georgia,serif';x.fillText('THE ORB',540,120);
+ x.font='34px sans-serif';x.fillStyle='#a9bde0';x.fillText('BTC 15-Minute Analyzer · paper only',540,172);
+ x.fillStyle='#fff';x.font='900 150px sans-serif';x.fillText(fmtPct(c.conf),540,530);
+ x.font='900 52px sans-serif';x.fillText((c.side==='UP'?'▲ UP':'▼ DOWN')+' · '+c.state,540,610);
+ x.fillStyle='#f2f6ff';x.font='700 56px Georgia,serif';x.fillText('End ≈ '+fmt$(c.median),540,900);
+ x.font='36px sans-serif';x.fillStyle='#a9bde0';
+ x.fillText('50% cone '+fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1]),540,960);
+ x.fillText('Flip risk '+fmtPct(c.flip)+' · grade '+c.grade+' · '+c.w.label+' ET',540,1020);
+ x.fillText('Record '+st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):''),540,1090);
+ x.fillText('Predicts the end. Guarantees nothing.',540,1180);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const file=new File([blob],'the-orb-card.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'The Orb'});return}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-card.png';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Share card saved')}
+$('sharebtn').onclick=shareCard;$('sharebtn2').onclick=shareCard;
+/* pull to refresh: spinning orb, no words */
+let pullY=null;const pullEl=$('pullorb');
+addEventListener('touchstart',e=>{if(scrollY<=0)pullY=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{if(pullY==null)return;const d=e.touches[0].clientY-pullY;
+ if(d>0){pullEl.style.top=Math.min(90,-70+d*.7)+'px';pullEl.style.transform='translateX(-50%) rotate('+(d*2)+'deg)'}},{passive:true});
+addEventListener('touchend',e=>{if(pullY==null)return;const d=e.changedTouches[0].clientY-pullY;pullY=null;
+ if(d>110){pullEl.classList.add('spin');pullEl.style.top='24px';refreshAll();
+  setTimeout(()=>{pullEl.classList.remove('spin');pullEl.style.top='-70px'},900)}
+ else pullEl.style.top='-70px'},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});
+addEventListener('online',refreshAll);
+addEventListener('resize',()=>render());
+/* ---- init: always live, always updating ---- */
+setTheme(S.theme);setMode(S.mode);setView(S.view);
+wsCoinbase();wsKraken();refreshAll();
+setInterval(()=>{if(!document.hidden)render()},250);
+setInterval(()=>{if(!document.hidden)pollSpot()},3000);
+setInterval(()=>{if(!document.hidden)pollMarket()},2500);
+setInterval(()=>{if(!document.hidden)pollTape()},5000);
+setInterval(()=>{if(!document.hidden)pollCandles()},30000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
