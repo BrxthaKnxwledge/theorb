@@ -3463,6 +3463,7 @@ function paintServerRecord(){const b=SERVER_REC&&SERVER_REC.b;if(!b)return;
   ['$5 book (server, ask known)',serverMoney(b.book_5usd)+' paper · n='+b.book_n],
   ['Streak',b.streak?b.streak+(b.streak_right?' right':' wrong'):'—'],
   ['Latest server call',lc.side?lc.side+' '+fmtPct(lc.conf)+' · '+lc.state+' · target '+fmt$(lc.target):'—'],
+  ['Headline record since (reset to 0–0)',SERVER_REC.epoch_reset?localWindowRange(SERVER_REC.epoch_reset.first_window_open_et)+' window':'—'],
   ['Server record started',SERVER_REC.started_at?(new Date(SERVER_REC.started_at).toLocaleDateString([],{month:'numeric',day:'numeric',year:'numeric'})+' '+localTime(SERVER_REC.started_at,true)+' '+localTz()):'—'],
   ['Feed updated',serverFeedLine()]];
  setRows('serverrows',rows);setRows('serverevrows',rows);
@@ -3475,7 +3476,7 @@ async function pollServerRecord(){try{
  const r=await fetch(base+'/server-record?t='+Date.now(),{cache:'no-store'});
  if(!r.ok)throw new Error(r.status);const d=await r.json();const b=d&&d.orb;
  if(!b)throw new Error('no server record');
- SERVER_REC={b,generated_at:d.generated_at||null,started_at:d.started_at||null,fetchedAt:Date.now()};
+ SERVER_REC={b,generated_at:d.generated_at||null,started_at:d.started_at||null,epoch_reset:d.epoch_reset||null,fetchedAt:Date.now()};
  paintServerRecord();
 }catch(e){/* keep last good and label its age; honest note only if never loaded */
  if(SERVER_REC)paintServerRecord();
