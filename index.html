@@ -128,6 +128,12 @@ details .inner{padding:0 16px 16px}
 #weatherpill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #weatherpill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
 #weatherdetail{display:none;margin-top:10px;text-align:left}
+.deepcheck{margin-top:10px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card2)}
+.deepcheck .deeprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.deepcheck button{flex:1 1 auto;font-weight:800}
+.deepcheck button:disabled{opacity:.45;cursor:default}
+.deepcheck progress{width:100%;height:12px;margin-top:8px;accent-color:var(--acc)}
+.deepcheck .deepstatus{margin-top:6px;overflow-wrap:anywhere}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
@@ -254,6 +260,15 @@ body.sheetopen{overflow:hidden}
   <div id="settledetail" class="small"></div>
   <button id="weatherpill" aria-expanded="false" aria-controls="weatherdetail">🌦️ Weather Ensemble (shadow) — collecting…</button>
   <div id="weatherdetail" class="small"></div>
+  <div class="deepcheck small" id="deepcheck">
+   <div class="deeprow">
+    <button id="deepbtn" type="button">🔬 1M deep check</button>
+    <button id="deepcancel" type="button" hidden>Cancel</button>
+    <button id="deepauto" type="button" aria-pressed="true">Auto min 5/11: On</button>
+   </div>
+   <progress id="deepprog" max="1000000" value="0" hidden aria-label="1M deep check progress"></progress>
+   <div class="deepstatus mut" id="deepstatus" role="status" aria-live="polite">10,000 paths live · 1,000,000-path deep check on tap or auto at minute 5/11 · shadow only</div>
+  </div>
  </div>
 
  <div class="card">
@@ -383,7 +398,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
   <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, news shadow, and the Settlement Lens. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
   <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
-  <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
+  <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths live, plus an optional 1,000,000-path deep check (tap, or auto at minute 5/11) run chunked in the background with progress and cancel, across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -1042,7 +1057,14 @@ function weatherBias(a){
  const correction=clamp(residual*(rows.length/(rows.length+24)),-.35,.35);
  return{correction,n:rows.length,bucket,confBucket,
   label:rows.length+' graded snapshots · logit '+(correction>=0?'+':'')+correction.toFixed(2)+' (capped, shrunk)'}}
-function weatherCalc(a){
+function weatherAlloc(weights,total){const alloc={};let assigned=0;const remainders=[];
+ for(const name of Object.keys(weights)){const exact=weights[name]*total;
+  alloc[name]=Math.floor(exact);assigned+=alloc[name];remainders.push([exact-alloc[name],name])}
+ remainders.sort((x,y)=>y[0]-x[0]);
+ for(let i=0;assigned<total;i=(i+1)%remainders.length){alloc[remainders[i][1]]++;assigned++}
+ return alloc}
+function weatherCalc(a,opts){
+ opts=opts||{};const totalPaths=opts.totalPaths||10000,seedSalt=opts.seedSalt||'';
  /* a: live read + candles/tape/news/settlement/flip + history inputs */
  const closes=a.closes||[],spot=a.spot;
  const velAt=n=>closes.length>n?(spot-closes[closes.length-1-n])/n:null;
@@ -1072,7 +1094,7 @@ function weatherCalc(a){
  if(regime==='breakout'){priors.breakout+=.10;priors.chop-=.05;priors['mean-reversion']-=.05}
  if(regime==='liquidation'){priors.liquidation+=.12;priors.chop-=.06;priors.trend-=.06}
  if(regime==='news'){priors.breakout+=.05;priors['flow-shock']+=.05;priors.chop-=.05;priors.trend-=.05}
- const weighted=weatherScenarioWeights(priors,a.gradedSnaps);
+ const weighted=opts.weighted||weatherScenarioWeights(priors,a.gradedSnaps);
  const scenarioDefs={
   trend:{drift:trendDrift,vol:1,jump:.004},
   'mean-reversion':{drift:-a.dist/Math.max(a.mins,1)*.62,vol:.82,jump:.002},
@@ -1081,12 +1103,7 @@ function weatherCalc(a){
   liquidation:{drift:liqDir*a.spread/Math.max(a.mins,1)*.9,vol:1.45,jump:.025},
   chop:{drift:-a.dist/Math.max(a.mins,1)*.38,vol:.62,jump:.001},
   'settlement-average':{drift:((sl.forecastAvg!=null?sl.forecastAvg:a.median)-composite)/Math.max(a.mins,1),vol:.9,jump:.003}};
- const totalPaths=10000,alloc={};let assigned=0;
- const remainders=[];
- for(const name of Object.keys(priors)){const exact=weighted.weights[name]*totalPaths;
-  alloc[name]=Math.floor(exact);assigned+=alloc[name];remainders.push([exact-alloc[name],name])}
- remainders.sort((x,y)=>y[0]-x[0]);
- for(let i=0;assigned<totalPaths;i=(i+1)%remainders.length){alloc[remainders[i][1]]++;assigned++}
+ const alloc=opts.alloc||weatherAlloc(weighted.weights,totalPaths);
  const dt=.25,steps=Math.max(1,Math.ceil(a.mins/dt)),sqrtDt=Math.sqrt(dt);
  const sigmaUsd=Math.max(1,spot*a.sig);
  const allEnd=new Float64Array(totalPaths),allSettle=new Float64Array(totalPaths),scenarios={};
@@ -1107,7 +1124,7 @@ function weatherCalc(a){
   /* Antithetic pairs share one deterministic shock/jump stream with
      opposite signs: 10,000 paths, half the RNG/trig work, lower variance. */
   for(let i=0;i<n;i+=2){
-   const rng=weatherRng(weatherHash(a.w.key+':'+name+':pair:'+(i>>1)));
+   const rng=weatherRng(weatherHash(a.w.key+seedSalt+':'+name+':pair:'+(i>>1)));
    for(let step=0;step<steps;step+=2){
     const u1=Math.max(rng(),1e-9),u2=rng(),radius=Math.sqrt(-2*Math.log(u1)),angle=2*Math.PI*u2;
     shocks[step]=radius*Math.cos(angle);
@@ -1126,7 +1143,7 @@ function weatherCalc(a){
     ends[i+pair]=end;allEnd[cursor]=end;allSettle[cursor]=settleAvg;cursor++;
     if(settleAvg>=a.target){up++;totalUp++}}}
   const sortedEnds=Float64Array.from(ends).sort();
-  scenarios[name]={paths:n,weight:weighted.weights[name]*100,
+  scenarios[name]={paths:n,upCount:up,weight:weighted.weights[name]*100,
    pUp:n?up/n*100:null,brier:weighted.scores[name].brier,scoreN:weighted.scores[name].n,
    medianEnd:weatherQuantile(sortedEnds,.5)}}
  allEnd.sort();allSettle.sort();
@@ -1146,12 +1163,148 @@ function weatherCalc(a){
  const weatherFlip=a.side==='UP'?100-pUp:pUp;
  const integratedFlip=Math.max(weatherFlip,a.flipRadar?a.flipRadar.pSettle:0,sl.pFlip||0);
  const level=integratedFlip>=55?'Severe':integratedFlip>=40?'High':integratedFlip>=25?'Watch':'Low';
- return{regime,nowcast,assimilation,scenarios,totalPaths,rawPUp,blendedPUp,pUp,
+ return{regime,nowcast,assimilation,scenarios,totalPaths,upCount:totalUp,rawPUp,blendedPUp,pUp,weights:weighted.weights,
   analog,analogWeight,bias,cone50,cone80,endCone50,endCone80,spread80,uncertainty,
   medianSettle:weatherQuantile(allSettle,.5),medianEnd:weatherQuantile(allEnd,.5),
   weatherFlip,integratedFlip,level,
   side:pUp>=50?'UP':'DOWN',conf:Math.max(pUp,100-pUp)}}
 /* WEATHER-CALC-END */
+/* ---- Weather Ensemble 1M deep check (shadow) ----
+   10,000 paths stay live. The deep check re-runs the same snapshot,
+   scenario weights, analog blend, and bias correction at 1,000,000
+   paths, chunked in an inline Web Worker (chunked async fallback),
+   with progress + cancel. Deterministic seeded chunks. Shadow only:
+   never moves live %, forecast, PAPER call, or canonical record. */
+const DEEP_TOTAL=1000000,DEEP_CHUNKS=20;
+const DEEP={running:false,worker:null,cancelled:false,done:0,result:null,error:null,
+ auto:store.get('orbDeepAuto',true),autoDone:{},trigger:null,windowKey:null};
+function deepAllocChunks(weights,total,chunks){
+ const allocTotal=weatherAlloc(weights,total),out=[];
+ for(let i=0;i<chunks;i++){const a={};for(const name of Object.keys(allocTotal)){
+  a[name]=Math.floor(allocTotal[name]/chunks)+(i<allocTotal[name]%chunks?1:0)}out.push(a)}
+ return{allocTotal,chunks:out}}
+function deepAggregate(parts,meta){
+ let paths=0,upCount=0;const scenarios={};
+ let cone50=[0,0],cone80=[0,0],medianSettle=0,medianEnd=0;
+ for(const r of parts){paths+=r.totalPaths;upCount+=r.upCount;
+  cone50[0]+=r.cone50[0]*r.totalPaths;cone50[1]+=r.cone50[1]*r.totalPaths;
+  cone80[0]+=r.cone80[0]*r.totalPaths;cone80[1]+=r.cone80[1]*r.totalPaths;
+  medianSettle+=r.medianSettle*r.totalPaths;medianEnd+=r.medianEnd*r.totalPaths;
+  for(const name of Object.keys(r.scenarios)){const sc=r.scenarios[name];
+   if(!scenarios[name])scenarios[name]={paths:0,upCount:0,weight:sc.weight,medianEndSum:0};
+   scenarios[name].paths+=sc.paths;scenarios[name].upCount+=sc.upCount;
+   scenarios[name].medianEndSum+=sc.medianEnd*sc.paths}}
+ for(const name of Object.keys(scenarios)){const sc=scenarios[name];
+  sc.pUp=sc.paths?sc.upCount/sc.paths*100:null;
+  sc.medianEnd=sc.paths?sc.medianEndSum/sc.paths:null;delete sc.medianEndSum}
+ const rawPUp=paths?upCount/paths*100:null;
+ const blendedPUp=rawPUp==null?null:clamp(rawPUp*(1-meta.analogWeight)+(meta.analogPUp==null?rawPUp:meta.analogPUp)*meta.analogWeight,.5,99.5);
+ const pUp=blendedPUp==null?null:clamp(weatherSigmoid(weatherLogit(blendedPUp/100)+meta.biasCorrection)*100,.5,99.5);
+ const seDeep=rawPUp==null?null:100*Math.sqrt((rawPUp/100)*(1-rawPUp/100)/paths);
+ const seLive=100*Math.sqrt((meta.liveRawPUp/100)*(1-meta.liveRawPUp/100)/meta.livePaths);
+ return{paths,upCount,rawPUp,blendedPUp,pUp,scenarios,
+  cone50:cone50.map(v=>v/paths),cone80:cone80.map(v=>v/paths),
+  medianSettle:medianSettle/paths,medianEnd:medianEnd/paths,
+  seDeep,seLive,ci95Deep:seDeep==null?null:1.96*seDeep,ci95Live:1.96*seLive,
+  deltaRaw:rawPUp==null?null:rawPUp-meta.liveRawPUp,
+  deltaAdj:pUp==null?null:pUp-meta.livePUp}}
+function deepWorkerSource(){
+ const fns=[weatherHash,weatherRng,weatherQuantile,weatherLogit,weatherSigmoid,
+  weatherRegime,weatherScenarioWeights,weatherAnalog,weatherBias,weatherAlloc,
+  weatherCalc,deepAggregate];
+ return 'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));'
+  +'const sgn$=v=>(v>=0?"+":"\\u2212")+"$"+Math.abs(v).toFixed(2);'
+  +fns.map(f=>f.toString()).join('\n')
+  +';onmessage=e=>{const d=e.data,parts=[];try{'
+  +'for(let i=0;i<d.chunks.length;i++){'
+  +'parts.push(weatherCalc(d.input,{totalPaths:d.chunkPaths,seedSalt:":deep:"+i,alloc:d.chunks[i],weighted:d.weighted}));'
+  +'postMessage({type:"progress",done:(i+1)*d.chunkPaths,total:d.total})}'
+  +'postMessage({type:"done",result:deepAggregate(parts,d.meta)})'
+  +'}catch(err){postMessage({type:"error",message:String(err&&err.message||err)})}};'}
+function deepPaint(){
+ const btn=$('deepbtn'),cancel=$('deepcancel'),auto=$('deepauto'),prog=$('deepprog'),status=$('deepstatus');
+ if(!btn)return;
+ btn.disabled=DEEP.running;btn.textContent=DEEP.running?'🔬 Deep check running…':'🔬 1M deep check';
+ cancel.hidden=!DEEP.running;
+ auto.textContent='Auto min 5/11: '+(DEEP.auto?'On':'Off');
+ auto.setAttribute('aria-pressed',DEEP.auto);
+ prog.hidden=!DEEP.running;prog.value=DEEP.done;
+ if(DEEP.running){status.textContent='Deep check ('+DEEP.trigger+'): '
+   +DEEP.done.toLocaleString()+' / '+DEEP_TOTAL.toLocaleString()+' paths ('
+   +Math.floor(DEEP.done/DEEP_TOTAL*100)+'%) · 10,000 live paths keep updating · shadow only';return}
+ if(DEEP.error){status.textContent='Deep check unavailable: '+DEEP.error+' · 10,000 live paths unaffected';return}
+ const r=DEEP.result;
+ if(r){status.innerHTML='<b>1M deep:</b> '+r.rawPUp.toFixed(2)+'% UP raw ('
+   +r.upCount.toLocaleString()+'/'+r.paths.toLocaleString()+') · adjusted '+r.pUp.toFixed(2)+'% UP'
+   +' · sampling error ±'+r.seDeep.toFixed(3)+' pts (95% ±'+r.ci95Deep.toFixed(3)+')'
+   +' vs 10k ±'+r.seLive.toFixed(2)+' pts'
+   +'<br>10k live was '+r.liveRawPUp.toFixed(2)+'% raw / '+r.livePUp.toFixed(2)+'% adjusted'
+   +' · Δ raw '+(r.deltaRaw>=0?'+':'')+r.deltaRaw.toFixed(2)+' pts · Δ adjusted '
+   +(r.deltaAdj>=0?'+':'')+r.deltaAdj.toFixed(2)+' pts'
+   +'<br>Deep 80% settle cone (chunk-quantile approx.) '+fmt$(r.cone80[0])+' – '+fmt$(r.cone80[1])
+   +' · 50% cone '+fmt$(r.cone50[0])+' – '+fmt$(r.cone50[1])
+   +' · '+r.windowLabel+' · '+r.trigger+' · deterministic seed · shadow only, call/record unchanged';
+  return}
+ status.textContent='10,000 paths live · 1,000,000-path deep check on tap or auto at minute 5/11 · shadow only'}
+function deepFinish(result,meta,trigger,windowKey,windowLabel){
+ DEEP.running=false;DEEP.worker=null;DEEP.done=DEEP_TOTAL;DEEP.error=null;
+ DEEP.result={...result,liveRawPUp:meta.liveRawPUp,livePUp:meta.livePUp,
+  trigger,windowKey,windowLabel,finishedAt:Date.now()};
+ announce('1M deep check complete: '+result.rawPUp.toFixed(2)+'% up raw, adjusted '
+  +result.pUp.toFixed(2)+'% up. Shadow only.');
+ deepPaint()}
+function deepStart(c,trigger){
+ if(DEEP.running||!c||!c.ready||!c.weather||!c.weatherInputs)return false;
+ const wx=c.weather;
+ const weights={};for(const name of Object.keys(wx.scenarios))weights[name]=wx.scenarios[name].weight/100;
+ const scores={};for(const name of Object.keys(wx.scenarios))
+  scores[name]={n:wx.scenarios[name].scoreN,brier:wx.scenarios[name].brier,factor:1};
+ const chunkPaths=DEEP_TOTAL/DEEP_CHUNKS;
+ const alloc=deepAllocChunks(weights,DEEP_TOTAL,DEEP_CHUNKS);
+ const meta={analogWeight:wx.analogWeight,analogPUp:wx.analog.pUp,
+  biasCorrection:wx.bias.correction,liveRawPUp:wx.rawPUp,livePUp:wx.pUp,livePaths:wx.totalPaths};
+ const input={...c.weatherInputs,history:[],serverRecent:[],gradedSnaps:[]};
+ const weighted={weights,scores};
+ DEEP.running=true;DEEP.cancelled=false;DEEP.done=0;DEEP.error=null;
+ DEEP.trigger=trigger;DEEP.windowKey=c.w.key;deepPaint();
+ const fail=msg=>{DEEP.running=false;DEEP.worker=null;DEEP.error=msg;deepPaint()};
+ try{
+  const url=URL.createObjectURL(new Blob([deepWorkerSource()],{type:'text/javascript'}));
+  const worker=new Worker(url);DEEP.worker=worker;
+  worker.onmessage=e=>{const d=e.data;
+   if(d.type==='progress'){DEEP.done=d.done;deepPaint()}
+   else if(d.type==='done'){worker.terminate();URL.revokeObjectURL(url);
+    deepFinish(d.result,meta,trigger,c.w.key,c.w.label)}
+   else if(d.type==='error'){worker.terminate();URL.revokeObjectURL(url);fail(d.message)}};
+  worker.onerror=e=>{try{worker.terminate()}catch(_){}URL.revokeObjectURL(url);
+   if(DEEP.running)deepFallback(input,alloc,weighted,meta,trigger,c)};
+  worker.postMessage({input,chunks:alloc.chunks,chunkPaths,total:DEEP_TOTAL,weighted,meta});
+ }catch(e){deepFallback(input,alloc,weighted,meta,trigger,c)}
+ return true}
+function deepFallback(input,alloc,weighted,meta,trigger,c){
+ /* Chunked async on the main thread: one 50k chunk per task slice. */
+ const parts=[];let i=0;DEEP.worker=null;
+ const step=()=>{if(DEEP.cancelled)return;
+  if(i>=alloc.chunks.length){deepFinish(deepAggregate(parts,meta),meta,trigger,c.w.key,c.w.label);return}
+  try{parts.push(weatherCalc(input,{totalPaths:DEEP_TOTAL/DEEP_CHUNKS,
+    seedSalt:':deep:'+i,alloc:alloc.chunks[i],weighted}))}
+  catch(e){DEEP.running=false;DEEP.error=String(e&&e.message||e);deepPaint();return}
+  i++;DEEP.done=i*(DEEP_TOTAL/DEEP_CHUNKS);deepPaint();setTimeout(step,0)};
+ setTimeout(step,0)}
+function deepCancel(){
+ if(!DEEP.running)return;
+ DEEP.cancelled=true;
+ if(DEEP.worker){try{DEEP.worker.terminate()}catch(_){}DEEP.worker=null}
+ DEEP.running=false;DEEP.error='cancelled at '+DEEP.done.toLocaleString()+' paths — partial result discarded';
+ deepPaint()}
+function deepMaybeAuto(c){
+ if(!DEEP.auto||DEEP.running||!c.ready)return;
+ const elapsed=15-c.mins,mark=elapsed>=11?'11':elapsed>=5?'5':null;
+ if(!mark)return;
+ const key=c.w.key+':'+mark;
+ if(DEEP.autoDone[key])return;
+ if(deepStart(c,'auto minute '+mark))DEEP.autoDone[key]=true}
+
 function loadWeather(){return store.get('orbWeatherV1',{windows:{},graded:[]})}
 function weatherHistoryInputs(){
  const rec=loadRecord(),wx=loadWeather();
@@ -1294,14 +1447,16 @@ function compute(now){
   tape:S.tape,cb:S.cb,kr:S.kr,depth:S.depth,depthPrev:S.depthPrev,deriv:S.deriv,
   news:S.news,newsShadow,yesAsk,noAsk,settlement});
  const wxKey=w.key+':'+Math.floor(now/1000)+':'+Math.round(spot)+':'+Math.round(conf*2)+':'+regime+':'+(SERVER_REC?SERVER_REC.generated_at:'');
- let weather;
+ let weather,weatherInputs=null;
  if(S.weatherCache&&S.weatherCache.key===wxKey)weather=S.weatherCache.value;
  else{const inputs=weatherHistoryInputs();
-  weather=weatherCalc({now,w,mins,spot,target,dist,z,spread,sig,side,conf,pUp,median,cs,closes,
+  weatherInputs={now,w,mins,spot,target,dist,z,spread,sig,side,conf,pUp,median,cs,closes,
    tape:S.tape,depth:S.depth,deriv:S.deriv,news:S.news,newsShadow,settlement,flipRadar,
-   regimeBase:regime,er,rug,...inputs});
-  S.weatherCache={key:wxKey,value:weather}}
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,
+   regimeBase:regime,er,rug,...inputs};
+  weather=weatherCalc(weatherInputs);
+  S.weatherCache={key:wxKey,value:weather,inputs:weatherInputs}}
+ if(!weatherInputs&&S.weatherCache)weatherInputs=S.weatherCache.inputs;
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -1578,7 +1733,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  const wx=c.weather,wp=$('weatherpill');
  wp.className=wx.level==='Low'?'':wx.level.toLowerCase();
  wp.textContent='🌦️ Weather Ensemble (shadow): '+wx.level+' · '+wx.regime+' regime · ensemble '
-  +fmtPct(wx.pUp)+' UP ('+wx.totalPaths+' paths) · analog '+(wx.analog.pUp==null?'collecting':fmtPct(wx.analog.pUp)+' UP n='+wx.analog.n)
+  +fmtPct(wx.pUp)+' UP ('+wx.totalPaths.toLocaleString()+' paths live) · analog '+(wx.analog.pUp==null?'collecting':fmtPct(wx.analog.pUp)+' UP n='+wx.analog.n)
   +' · not applied ▾';
  wp.setAttribute('aria-label','Weather Ensemble shadow '+wx.level+'. '+wx.regime+' regime. Ensemble '+fmtPct(wx.pUp)+' up from '+wx.totalPaths+' simulated settlement paths. Shadow only, not applied to the live call. Tap for details.');
  $('weatherdetail').innerHTML=
@@ -1589,7 +1744,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   +'<div><b>Regime model</b> — '+wx.regime+' · uncertainty '+wx.uncertainty+' · settlement 80% cone '+fmt$(wx.cone80[0])+' – '+fmt$(wx.cone80[1])
   +' · 50% cone '+fmt$(wx.cone50[0])+' – '+fmt$(wx.cone50[1])+' · median settle avg '+fmt$(wx.medianSettle)+'</div>'
   +Object.keys(wx.scenarios).map(name=>{const sc=wx.scenarios[name];
-    return '<div><b>'+name+'</b> — '+sc.paths+' paths · weight '+sc.weight.toFixed(1)+'% · '+fmtPct(sc.pUp)+' UP · median end '+fmt$(sc.medianEnd)
+    return '<div><b>'+name+'</b> — '+sc.paths.toLocaleString()+' paths · weight '+sc.weight.toFixed(1)+'% · '+fmtPct(sc.pUp)+' UP · median end '+fmt$(sc.medianEnd)
      +(sc.brier!=null?' · recent Brier '+sc.brier.toFixed(3)+' n='+sc.scoreN:' · model weight collecting')+'</div>'}).join('')
   +'<div><b>Analog forecasting</b> — '+(wx.analog.pUp==null?'collecting recorded windows — not guessed'
     :fmtPct(wx.analog.pUp)+' UP · '+wx.analog.up+'/'+wx.analog.n+' nearest analogs settled UP · pool '+wx.analog.pool
@@ -1597,7 +1752,13 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   +'<div><b>Integrated warning</b> — '+wx.level+' · weather flip '+fmtPct(wx.weatherFlip)
   +' · Flip Radar settlement '+fmtPct(frd.pSettle)+' · Settlement Lens flip '+fmtPct(sl.pFlip)
   +' · integrated '+fmtPct(wx.integratedFlip)+'</div>'
+  +(DEEP.result?'<div><b>1M deep check</b> — '+DEEP.result.rawPUp.toFixed(2)+'% UP raw · adjusted '
+    +DEEP.result.pUp.toFixed(2)+'% UP · Δ vs 10k raw '+(DEEP.result.deltaRaw>=0?'+':'')
+    +DEEP.result.deltaRaw.toFixed(2)+' pts · sampling error ±'+DEEP.result.seDeep.toFixed(3)
+    +' pts · '+DEEP.result.windowLabel+' ('+DEEP.result.trigger+')</div>'
+   :'<div><b>1M deep check</b> — tap below, or auto at minute 5/11. Chunked background, progress + cancel.</div>')
   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Deterministic seeded paths; snapshots verify Brier/calibration by minute, regime, and confidence.</div>';
+ deepMaybeAuto(c);deepPaint();
  if((wx.level==='High'||wx.level==='Severe')&&S.weatherAnnounced[c.w.key]!==wx.level){
   S.weatherAnnounced[c.w.key]=wx.level;
   announce('Weather Ensemble '+wx.level+': integrated flip '+fmtPct(wx.integratedFlip)+'. Shadow only.')}
@@ -1674,7 +1835,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
   ['📡 Flip Radar feeds',(S.depth?'depth live':'depth unavailable')+' · '+(S.deriv?'funding/OI live':'funding/OI unavailable')+(c.flipRadar.unavailable.length?' · unavailable: '+c.flipRadar.unavailable.join(', '):'')],
   ['🎯 Settlement Lens venues',c.settlement.freshCount+'/7 constituents fresh'+(c.settlement.unavailable.length?' · unavailable/stale: '+c.settlement.unavailable.join(', '):'')+' · BRTI approx., not official'],
-  ['🌦️ Weather Ensemble',c.weather.totalPaths+' deterministic paths · '+c.weather.assimilation.fresh+'/7 venues assimilated · analog pool '+c.weather.analog.pool+' · bias n='+c.weather.bias.n],
+  ['🌦️ Weather Ensemble',c.weather.totalPaths.toLocaleString()+' live paths + 1M deep check · '+c.weather.assimilation.fresh+'/7 venues assimilated · analog pool '+c.weather.analog.pool+' · bias n='+c.weather.bias.n],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -1800,6 +1961,11 @@ $('settlepill').onclick=()=>{const d=$('settledetail');const open=d.style.displa
  d.style.display=open?'block':'none';$('settlepill').setAttribute('aria-expanded',open)};
 $('weatherpill').onclick=()=>{const d=$('weatherdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('weatherpill').setAttribute('aria-expanded',open)};
+$('deepbtn').onclick=()=>{if(S.last&&S.last.ready)deepStart(S.last,'tap');else toast('Wait for live feed')};
+$('deepcancel').onclick=()=>deepCancel();
+$('deepauto').onclick=()=>{DEEP.auto=!DEEP.auto;store.set('orbDeepAuto',DEEP.auto);deepPaint();
+ toast('1M deep check auto minute 5/11 '+(DEEP.auto?'on':'off'))};
+deepPaint();
 $('newspill').onclick=()=>{const d=$('newsdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('newspill').setAttribute('aria-expanded',open)};
 function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
@@ -1817,7 +1983,7 @@ $('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed',
  $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
-$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather()},null,2)],{type:'application/json'});
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather(),weatherDeepCheck:DEEP.result},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* share card v2 */
