@@ -274,6 +274,13 @@ header .sub+.sub{display:none}
 #tab-radar .pillrail{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
 #tab-radar .pillrail>button{flex:none;min-height:104px}
 body.reducemotion #rgArc,body.reducemotion #rgNeedle,.pillrail>button .pmeter>i{transition:none}
+/* Resolution/telemetry shadow deck (display only, weight 0) */
+#shadowdeck .shadowaction{font-weight:900;font-size:16px;line-height:1.45;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card2);overflow-wrap:anywhere}
+#shadowdeck .shadowaction.hold{color:var(--amb)}
+#shadowdeck .shadowaction.paper{color:var(--grn)}
+#shadowdeck .heartbeat{margin-top:8px;font-weight:800;font-size:13px;color:var(--acc);overflow-wrap:anywhere}
+#shadowdeck .heartbeat.off{color:var(--red)}
+#shadowdeck .shadownote{margin-top:8px;line-height:1.55}
 @media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
 </style>
 </head>
@@ -382,6 +389,14 @@ body.reducemotion #rgArc,body.reducemotion #rgNeedle,.pillrail>button .pmeter>i{
   </div>
   <div class="small mut" style="margin-top:8px" id="marketnote">Ask / fair / max / EV need a market feed. Connect one with the gear at the top right — values are never guessed. The forecast itself never uses the ask.</div>
  </div>
+ </div>
+
+ <div class="card" id="shadowdeck" aria-label="Resolution and telemetry shadow display">
+  <h2>◉ Resolution lock · confidence lines · telemetry <span class="mut">(shadow · display only · weight 0)</span></h2>
+  <div class="shadowaction" id="shadowaction" role="status">Collecting — waiting for exact target + fresh spot. Nothing guessed.</div>
+  <div class="heartbeat" id="shadowheartbeat" role="status">● Heartbeat collecting…</div>
+  <div class="rows" id="shadowrows" style="margin-top:6px"></div>
+  <div class="small mut shadownote">Shadow/display only: none of this moves the Orb forecast, live %, side, PAPER/NO decision, or canonical server record. The Orb forecast is market-blind — the ask is used only for edge / max / EV / divergence and the plain action line. Resolution % is capped at 99.5% and floored at 0.5% — never shown as certain. Unavailable fields say so; nothing is invented.</div>
  </div>
 
  <div class="card" id="gauges">
@@ -521,6 +536,7 @@ body.reducemotion #rgArc,body.reducemotion #rgNeedle,.pillrail>button .pmeter>i{
   <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths live, plus an optional 1,000,000-path deep check (tap, or auto at minute 5/11) run chunked in the background with progress and cancel, across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
   <div><span><b>Next Window Radar (shadow)</b></span><span>From minute 12 of the current window, an early read on the <i>next</i> 15-minute window: estimated next target from the Settlement Lens forecast average, spot distance vs that hurdle, velocity/acceleration, buyer/seller imbalance + CVD proxy, order-book walls and wall thinning, breakout/rejection wicks, EMA slope, volatility exhaustion / mean-reversion stretch, and analog next-window outcomes from recorded archive/server windows (sample size labeled). It shows next-window UP/DOWN %, continuation vs reversal vs the current lean, an opening-scalp side with an ask/spread/confirmation guard, grade, and ranked causes. Before minute 12 it honestly shows collecting — no %. Shadow only: it never moves the live %, side, forecast, state, PAPER call, or canonical server record. One snapshot per window (minute 12–15) logs locally and grades against the next window's official settlement from the server record feed where available, else a labeled device estimate; that evidence is separate and never merged into any current-window record. Unavailable factors score 0 and say so.</span></div>
   <div><span><b>Data Feeds (shadow)</b></span><span>Extra Bitcoin context from public no-key feeds only: Polymarket BTC odds, CME basis (COT positioning unavailable — no no-key feed), Deribit options gamma/max pain/skew/DVOL, liquidation clusters (true heatmap is keyed — realized clusters labeled as proxy), footprint bid/ask aggression, tape/CVD/whale/sweep, anchored VWAP and liquidity pools, Asia/London/New York session ranges, BRTI constituent books, Kalshi book depth, perp funding/open interest/basis/long-short/taker flow, cross-exchange lead/lag, ETH and BTC dominance, gold/oil, macro DXY/yields/equities/calendar, Fear &amp; Greed, social title proxy (Google Trends unavailable), MVRV/active addresses (SOPR unavailable), mempool/pending whales, mining/hashprice/difficulty, and stablecoin dominance/supply (borrow rates, ETF flows, and exchange netflow unavailable — no free live feed). Each factor shows freshness and source; unavailable or stale factors score 0 and say so, never invented, no embedded keys. The standalone context lean is capped 32–68%. Shadow only: it never moves the live %, forecast, state, PAPER call, or canonical server record. One snapshot per window logs locally and grades per-feature Brier/calibration against official settlement where the server feed carries it, else a labeled device estimate — separate evidence, never merged. Its directional pressure and risk scores are also wired as capped shadow factors (≤0.16 logit in Flip Radar, ≤0.10 in Settlement Lens evidence, ≤0.12 in Weather Ensemble, ≤0.14 in Next Window Radar) and logged in those radars' snapshots; when every feed is down the score is neutral/unavailable and contributes exactly 0. Feeds poll in tiers with TTL caching, request dedupe, and stale-while-revalidate so the live view stays fast.</span></div>
+  <div><span><b>Resolution lock (shadow)</b></span><span>Settlement-lock % from distance, sigma, and time left, including the final-60s averaging settlement actually uses — capped at 99.5%, floored at 0.5%, never certain. Target-touch and its no-touch complement are shown beside it (touching is not settling). The three confidence lines show Model (the market-blind Orb forecast), Market implied, and Blended (simple average of the two, display only — no edge is claimed from the blend). The locked initial call is the first LOCKED read this window, stored immutably on this device by ticker and compared with the live read; the ON TRACK heartbeat refreshes about every 10 seconds while the page is visible and pauses when hidden. Telemetry (volume, open interest, YES/NO bid-ask, last, measured feed latency, window progress) and the 1-minute sigma $ estimate come only from fields already fetched — unavailable is labeled, never invented. All of it is shadow/display weight 0: it never changes the forecast, call, PAPER/NO decision, or record. When the ask is already above fair/max, the plain action says HOLD — already priced in, don't chase.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -633,8 +649,10 @@ async function pollTape(){if(tapeBusy)return;tapeBusy=true;try{
  let buy=0,sell=0;for(const r of rows){const sz=+r.size||0;if(r.side==='sell')buy+=sz;else sell+=sz}
  if(buy+sell>0){S.tape={buy:buy/(buy+sell),n:rows.length};S.tapeT=Date.now()}
  }catch(e){}tapeBusy=false}
-async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
+async function pollMarket(){if(!S.feed){S.mkt=null;S.mktLatencyMs=null;return}try{
+ const t0=(window.performance&&performance.now)?performance.now():Date.now();
  const d=await jget(S.feed.replace(/\/$/,'')+'/markets');const now=Date.now();
+ S.mktLatencyMs=Math.max(0,Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0));
  const ms=(d.markets||[]).filter(m=>{const fs=parseFloat(m.floor_strike),o=new Date(m.open_time).getTime(),cl=new Date(m.close_time).getTime();
   return isFinite(fs)&&fs>0&&o<=now&&cl>now&&Math.abs(cl-o-900000)<120000});
  ms.sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
@@ -904,6 +922,163 @@ function settlementCalc(a){
   unavailable};
 }
 /* SETTLEMENT-LENS-CALC-END */
+/* ---- Resolution lock / confidence lines / telemetry SHADOW deck ----
+   Display only, weight 0: computed after the live forecast/call are
+   final; nothing here feeds back into the forecast, side, %, PAPER/NO
+   decision, or canonical server record. The Orb forecast stays
+   market-blind — market fields are used only for edge/max/EV/
+   divergence, the plain action line, and labeled telemetry. */
+/* SHADOW-DECK-CALC-START */
+function capRes(p){return p==null||!isFinite(p)?null:clamp(p,.5,99.5)}
+function resolutionCalc(c){
+ const sl=c&&c.settlement;if(!sl||!isFinite(sl.forecastAvg)||!isFinite(sl.sdAvg)||!(sl.sdAvg>0))return null;
+ const pUp=capRes(sl.pUpSettle);
+ const call=capRes(c.side==='UP'?pUp:100-pUp);
+ const touch=c.touch==null||!isFinite(c.touch)?null:clamp(c.touch,.1,99.9);
+ return{pUp,call,other:capRes(100-call),
+  distAvg:sl.forecastAvg-c.target,zAvg:(sl.forecastAvg-c.target)/sl.sdAvg,
+  forecastAvg:sl.forecastAvg,sdAvg:sl.sdAvg,inFinal:!!sl.inFinal,
+  locked:sl.locked,secLeft:sl.secLeft,touch,noTouch:touch==null?null:clamp(100-touch,.1,99.9)}}
+function blendCalc(modelUp,marketUp){
+ if(modelUp==null||marketUp==null||!isFinite(modelUp)||!isFinite(marketUp))return null;
+ return{model:modelUp,market:marketUp,blended:(modelUp+marketUp)/2}}
+function sigmaUsd1m(cs,spot){
+ if(!Array.isArray(cs)||!spot||!isFinite(spot))return null;
+ const r=[];for(let i=1;i<cs.length;i++)if(cs[i-1].c>0&&cs[i].c>0)r.push(Math.log(cs[i].c/cs[i-1].c));
+ const tail=r.slice(-60);if(tail.length<8)return null;
+ const m=tail.reduce((a,b)=>a+b,0)/tail.length;
+ const sd=Math.sqrt(tail.reduce((a,b)=>a+(b-m)*(b-m),0)/tail.length);
+ if(!isFinite(sd)||sd<=0)return null;
+ return{usd:spot*sd,pct:sd*100,n:tail.length}}
+function mktNum(m,names){if(!m)return null;
+ for(const n of names){const v=parseFloat(m[n]);if(isFinite(v))return v}return null}
+function mktPrice(m,dollars,cents){let v=mktNum(m,[dollars]);
+ if(v==null){v=mktNum(m,[cents]);if(v!=null)v=v>1.5?v/100:v}
+ return v!=null&&v>0&&v<1?v:null}
+function parseMkt(m){if(!m)return{ticker:null,yesBid:null,yesAsk:null,noBid:null,noAsk:null,
+  last:null,volume:null,openInterest:null};
+ return{ticker:m.ticker||m.market_ticker||null,
+  yesBid:mktPrice(m,'yes_bid_dollars','yes_bid'),yesAsk:mktPrice(m,'yes_ask_dollars','yes_ask'),
+  noBid:mktPrice(m,'no_bid_dollars','no_bid'),noAsk:mktPrice(m,'no_ask_dollars','no_ask'),
+  last:mktPrice(m,'last_price_dollars','last_price'),
+  volume:mktNum(m,['volume_fp','volume']),
+  openInterest:mktNum(m,['open_interest_fp','open_interest'])}}
+function plainActionCalc(a){
+ /* a:{side,askCents,fairCents,maxCents,paperActive} — display text only;
+    the PAPER/NO decision itself is computed elsewhere and unchanged. */
+ if(a.askCents==null||!isFinite(a.askCents))
+  return{kind:'hold',text:'HOLD — ask unavailable, don\u2019t guess a price (fair '+a.fairCents.toFixed(1)+'¢).'};
+ if(a.maxCents!=null&&a.askCents>a.maxCents)
+  return{kind:'hold',text:'HOLD — already priced in, ask '+a.askCents.toFixed(1)+'¢ vs fair '
+   +a.fairCents.toFixed(1)+'¢, don\u2019t chase.'};
+ if(a.paperActive)
+  return{kind:'paper',text:'PAPER '+a.side+' — ask '+a.askCents.toFixed(1)+'¢ vs fair '
+   +a.fairCents.toFixed(1)+'¢, within max '+(a.maxCents==null?'—':a.maxCents.toFixed(1)+'¢')
+   +' (hypothetical only · no orders).'};
+ return{kind:'hold',text:'NO TRADE — ask '+a.askCents.toFixed(1)+'¢ vs fair '+a.fairCents.toFixed(1)
+  +'¢; sitting out (quiet zone / patient / not locked). Don\u2019t chase.'}}
+function initialLockCalc(existing,c,now,ticker){
+ /* Immutable: an existing first-lock record is returned untouched. */
+ if(existing)return{rec:existing,created:false};
+ if(!ticker||!c||c.state!=='LOCKED'||c.stale)return{rec:null,created:false};
+ return{created:true,rec:{ticker,side:c.side,conf:+c.conf.toFixed(1),t:now,
+  minute:+(15-c.mins).toFixed(1),spot:c.spot,target:c.target,forecast:Math.round(c.median)}}}
+/* SHADOW-DECK-CALC-END */
+let shadowBeat={key:null,t:0,text:'',off:false};
+function fmtDur(ms){const s=Math.max(0,Math.floor(ms/1000));
+ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function paintShadowDeck(c,now,qz,callCard){
+ const actEl=$('shadowaction'),beatEl=$('shadowheartbeat');if(!actEl||!beatEl)return;
+ const res=resolutionCalc(c),blend=blendCalc(c.pUp*100,c.mktUp);
+ const sigUsd=sigmaUsd1m(S.candles,c.spot),tm=c.telemetry||parseMkt(null);
+ /* 3) locked initial call: first LOCKED this window, device-local by
+    ticker, immutable once stored. Live mode only, so Delayed/Replay
+    views never write a lock. */
+ let botMode='live';try{botMode=localStorage.getItem('orbBotModeV1')||'live'}catch(e){}
+ let lockRec=null;
+ if(tm.ticker){
+  const all=store.get('orbInitialLockV1',{});
+  const got=initialLockCalc(all[tm.ticker]||null,
+   botMode==='live'?c:{state:'',stale:true},now,tm.ticker);
+  lockRec=got.rec;
+  if(got.created){all[tm.ticker]=got.rec;
+   const keys=Object.keys(all).sort((a,b)=>(all[a].t||0)-(all[b].t||0));
+   while(keys.length>96)delete all[keys.shift()];
+   store.set('orbInitialLockV1',all)}}
+ const paperActive=!qz.active&&(S.mode==='early'||c.state==='LOCKED');
+ const action=plainActionCalc({side:c.side,
+  askCents:callCard?callCard.ask:null,fairCents:c.conf,
+  maxCents:callCard?callCard.max:null,paperActive});
+ actEl.textContent=action.text;
+ actEl.className='shadowaction '+(action.kind==='paper'?'paper':'hold');
+ /* 4) ON TRACK heartbeat: repaint at most about every 10s while
+    visible (render() itself pauses when hidden). */
+ if(shadowBeat.key!==c.w.key||now-shadowBeat.t>=10000){
+  const onSide=c.side==='UP'?c.dist>=0:c.dist<0;
+  const secsLeft=Math.max(0,Math.round(c.mins*60));
+  shadowBeat={key:c.w.key,t:now,off:!onSide,
+   text:(onSide?'● ON TRACK':'● OFF TRACK — spot crossed the target')
+    +' · spot '+fmt$(c.spot)+' vs target '+fmt$(c.target)+' ('+sgn$(c.dist)+')'
+    +' · '+fmtDur(secsLeft*1000)+' left · '+c.side+' resolution '
+    +(res?fmtPct(res.call):'unavailable')+' (shadow, capped)'
+    +' · beat '+localTime(now,true)+' '+localTz()+' · ~10s while visible, pauses hidden'};
+  beatEl.textContent=shadowBeat.text;
+  beatEl.className='heartbeat'+(shadowBeat.off?' off':'')}
+ const cents=v=>v==null?'unavailable':(v*100).toFixed(1)+'¢';
+ const count=v=>v==null?'unavailable':Math.round(v).toLocaleString()+' contracts (as reported)';
+ const elapsed=clamp(15-c.mins,0,15);
+ const lockTxt=!tm.ticker?'unavailable — no ticker in market feed'
+  :!lockRec?'not locked yet this window — first LOCKED read will be stored on this device'
+  :lockRec.side+' '+fmtPct(lockRec.conf)+' at minute '+lockRec.minute.toFixed(1)
+   +' · '+localTime(lockRec.t,true)+' '+localTz()+' · device-local, immutable · ticker '+tm.ticker;
+ const vsLive=!lockRec?'—'
+  :(lockRec.side===c.side?'live still '+c.side+' '+fmtPct(c.conf)+' ('
+     +((c.conf-lockRec.conf)>=0?'+':'')+(c.conf-lockRec.conf).toFixed(1)
+     +' pts vs lock) · held '+fmtDur(now-lockRec.t)
+    :'live flipped to '+c.side+' '+fmtPct(c.conf)+' · lock was '+lockRec.side
+     +' '+fmtPct(lockRec.conf)+' · not held now');
+ setRows('shadowrows',[
+  ['Resolution lock (shadow) · '+c.side,res?fmtPct(res.call)+' settle '+c.side
+    +' · '+fmtPct(res.other)+' other side':'unavailable — settlement inputs collecting'],
+  ['Resolution inputs',res?'forecast final-60s avg '+fmt$(res.forecastAvg)+' vs target '
+    +fmt$(c.target)+' ('+sgn$(res.distAvg)+', z '+res.zAvg.toFixed(2)
+    +'σ of the average, σ≈$'+res.sdAvg.toFixed(0)+') · '+c.mins.toFixed(1)+'m left'
+    +(res.inFinal?' · final minute: '+res.locked+'/60 prints est. locked · '+res.secLeft+'s left'
+      :' · final-60s averaging included')
+    +' · Φ((forecast avg − target)/σ), capped 0.5–99.5%':'unavailable'],
+  ['Target-touch / no-touch complement (shadow)',res&&res.touch!=null
+    ?fmtPct(res.touch)+' touch · '+fmtPct(res.noTouch)+' no-touch (touch ≠ settle)':'unavailable'],
+  ['Confidence · Model (Orb forecast, market-blind)',fmtPct(c.pUp*100)+' P(UP) · '+c.side+' '+fmtPct(c.conf)],
+  ['Confidence · Market implied',c.mktUp==null?'unavailable — no market price':''
+    +fmtPct(c.mktUp)+' P(UP) (YES bid/ask mid where available)'],
+  ['Confidence · Blended (display only)',blend?fmtPct(blend.blended)
+    +' P(UP) · formula: (Model + Market) / 2, equal weight · no edge claimed from the blend'
+    :'unavailable — needs both Model and Market'],
+  ['Locked initial call (device-local)',lockTxt],
+  ['Locked vs live',vsLive],
+  ['Plain action',action.text],
+  ['1-min sigma $ (estimate)',sigUsd?'≈ $'+sigUsd.usd.toFixed(0)+' per 1σ minute ('
+    +sigUsd.pct.toFixed(3)+'% · last '+sigUsd.n+' one-minute returns)'
+    :'unavailable — not enough candle data, never guessed'],
+  ['Telemetry · ticker / window progress',(tm.ticker||'ticker unavailable')+' · '
+    +elapsed.toFixed(1)+'/15 min ('+Math.round(elapsed/15*100)+'%) · '
+    +c.mins.toFixed(1)+'m left'],
+  ['Telemetry · Kalshi volume / open interest',count(tm.volume)+' · OI '+count(tm.openInterest)],
+  ['Telemetry · YES bid / ask',cents(tm.yesBid)+' / '+cents(tm.yesAsk)],
+  ['Telemetry · NO bid / ask',cents(tm.noBid)+' / '+cents(tm.noAsk)],
+  ['Telemetry · last price',cents(tm.last)],
+  ['Telemetry · market-feed latency',(c.mktLatencyMs==null?'unavailable — not measured yet'
+    :c.mktLatencyMs+' ms measured round trip')
+    +(c.mktAgeMs==null?'':' · market data '+Math.max(0,Math.round(c.mktAgeMs/1000))+'s old')]])}
+function paintShadowCollecting(reason){
+ const actEl=$('shadowaction'),beatEl=$('shadowheartbeat');if(!actEl||!beatEl)return;
+ actEl.textContent='HOLD — '+reason+' Don\u2019t chase a price that isn\u2019t there.';
+ actEl.className='shadowaction hold';
+ beatEl.textContent='● Heartbeat collecting — waiting for exact target + fresh spot · ~10s while visible, pauses hidden';
+ beatEl.className='heartbeat';
+ setRows('shadowrows',[['Resolution lock (shadow)','collecting — no % until exact target + fresh spot'],
+  ['Confidence lines','Model / Market / Blended collecting'],
+  ['Telemetry','unavailable until the market feed lands — never invented']])}
 function settlementTick(c,now){if(!c.ready||!c.settlement)return;
  if(S.lensPrints.key!==c.w.key)S.lensPrints={key:c.w.key,prints:{}};
  if(c.mins<=1){const bucket=clamp(Math.floor((now-(c.w.end-60000))/1000),0,59);
@@ -2753,6 +2928,8 @@ function compute(now){
  const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
  const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
  const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
+ /* Telemetry (shadow/display): fields already fetched in S.mkt only. */
+ const telemetry=parseMkt(mkt);
  /* Data Feeds SHADOW: computed from public feeds only, then wired as
     capped factors into the four shadow radars below. It is computed
     after the live %/side/forecast/state are final and cannot move
@@ -2783,7 +2960,9 @@ function compute(now){
   analogRows:nextAnalogRows(),dataFeeds});
  return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,nextWindow,dataIntel,dataFeeds,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
-  state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
+  state,reason,grade,stale,yesAsk,noAsk,mktUp,telemetry,
+  mktLatencyMs:S.mktLatencyMs==null?null:S.mktLatencyMs,
+  mktAgeMs:S.mktT?now-S.mktT:null,wicks,xchg,penalty,newsShadow};
 }
 function cardFor(prob,ask){if(ask==null||!(ask>0))return null;const fair=prob*100;
  const fee=7*ask*(1-ask);const max=fair-fee-5;const ev=fair-ask*100-fee;
@@ -2973,6 +3152,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('nextdetail').innerHTML='<div>Collecting — no next-window % until the exact target and fresh spot land and the window reaches minute 12. Nothing is guessed.</div>'
    +'<div style="margin-top:6px">Shadow only: live call, forecast, PAPER call, and canonical server record unchanged. Evidence grades separately vs the next window.</div>';
   nextRadarTick(c,now);diTick(c,now);diPaint(c,now);
+  paintShadowCollecting(c.reason||'waiting for the exact Kalshi floor_strike.');
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
  const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);nextRadarTick(c,now);diTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
@@ -3164,6 +3344,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  setRows('upcard',cardHtml(up));setRows('downcard',cardHtml(dn));
  $('marketnote').textContent=c.mktUp==null?'Ask unavailable right now — values are never guessed. Target above is the exact Kalshi floor_strike; the forecast never uses the ask.'
    :'Market is the price to beat only. The Orb forecast never uses the ask.';
+ /* Resolution/telemetry shadow deck: display only, weight 0. */
+ paintShadowDeck(c,now,qz,c.side==='UP'?up:dn);
  /* full sections */
  setRows('callrows',[['Window',c.w.label],['Orb call',sideArrow+' '+c.side+' '+fmtPct(c.conf)],
   ['P(UP) / P(DOWN)',fmtPct(c.pUp*100)+' / '+fmtPct((1-c.pUp)*100)],['Forecast end',fmt$(c.median)],
@@ -3188,7 +3370,11 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
     +'/'+c.dataIntel.totalCount+' feeds · capped factors in all radars (not applied)')
     :'unavailable — scored 0, never invented (not applied)'],
   ['⏭️ Next Window Radar (shadow)',c.nextWindow.active?(c.nextWindow.side+' '+fmtPct(c.nextWindow.conf)+' next window · '+c.nextWindow.label+' · grade '+c.nextWindow.grade+' · '+c.nextWindow.scalp.action+(c.nextWindow.scalp.maxAsk!=null?' only if ask ≤ '+c.nextWindow.scalp.maxAsk+'¢':'')+' (not applied)')
-    :('collecting · activates minute 12 (in '+c.nextWindow.startsIn.toFixed(1)+'m) · no % yet (not applied)')]]);
+    :('collecting · activates minute 12 (in '+c.nextWindow.startsIn.toFixed(1)+'m) · no % yet (not applied)')],
+  ['◉ Resolution lock + telemetry (shadow)',(()=>{const r=resolutionCalc(c);
+    return r?fmtPct(r.call)+' settle '+c.side+' (capped 0.5–99.5%) · touch '
+     +(r.touch==null?'—':fmtPct(r.touch))+' / no-touch '+(r.noTouch==null?'—':fmtPct(r.noTouch))
+     +' · Model/Market/Blended + telemetry on Core (not applied)':'collecting (not applied)'})()]]);
  const warns=[];
  if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
