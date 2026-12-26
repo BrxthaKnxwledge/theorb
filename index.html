@@ -914,7 +914,7 @@ async function pollServerRecord(){try{
   ['$5 book (server, ask known)',money(b.book_5usd)+' paper · n='+b.book_n],
   ['Streak',b.streak?b.streak+(b.streak_right?' right':' wrong'):'—'],
   ['Latest server call',lc.side?lc.side+' '+fmtPct(lc.conf)+' · '+lc.state+' · target '+fmt$(lc.target):'—'],
-  ['Feed updated',new Date().toLocaleTimeString()]];
+  ['Feed updated',(()=>{const g=d.generated_at;if(!g)return '—';const ageM=Math.max(0,(Date.now()-new Date(g))/60000);return new Date(g).toLocaleTimeString()+' · '+ageM.toFixed(0)+'m old'+(ageM>20?' · STALE':'');})()]];
  (b.recent_calls||[]).slice(-8).reverse().forEach(c=>rows.push([
   String(c.window_open_et||'').slice(5,16).replace('T',' ')+' · '+(c.call||'—')+(c.confidence_pct!=null?' '+fmtPct(c.confidence_pct):''),
   c.result+(c.settled?' · settled '+c.settled:'')]));
@@ -923,7 +923,7 @@ async function pollServerRecord(){try{
  const el=$('serverrows');if(el&&/Loading/.test(el.textContent))
   el.innerHTML='<div><span class="mut">Server record unavailable right now — nothing guessed; it retries automatically.</span></div>';}}
 pollServerRecord();setInterval(()=>{if(!document.hidden)pollServerRecord()},15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollServerRecord()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollServerRecord()});addEventListener('online',pollServerRecord);addEventListener('pageshow',pollServerRecord);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
