@@ -257,7 +257,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <div class="rows" id="chartrows" style="margin-top:10px"></div></div></details>
 
   <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner"><div class="rows" id="evrows"></div>
-   <p class="small mut">The Orb's record starts the day it first runs on this device. First-seen call per window is kept and graded against the exact Kalshi floor_strike recorded for that window, using the last spot seen near close (tie = UP). Windows never seen are counted as not recorded — never backfilled, never borrowed from another bot. Official settlement is the final word.</p></div></details>
+   <p class="small mut">First-seen call per window on this device is kept and graded against the exact Kalshi floor_strike recorded for that window, using the last spot seen near close (tie = UP). The record also includes the Orb windows imported from The Orb Space on Dec 25, 2026 (count on the Record tab), preserved exactly as graded there; the then-current pending window was not imported. Windows never seen here and not in that import are counted as not recorded — gaps stay gaps. Official settlement is the final word.</p></div></details>
  </div>
 </section>
 
@@ -274,6 +274,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
  <div class="card"><h2>The Orb record</h2>
   <div class="forecast" id="rechead">0R / 0W</div>
   <div class="mut" id="recsub">No graded windows yet on this device.</div>
+  <p class="small mut" id="importnote" style="margin:6px 0 0"></p>
   <canvas class="mini" id="spark" aria-label="Win rate sparkline" style="margin-top:12px"></canvas>
   <div class="legend">Sparkline = running win % as windows grade · green dot = right · pink dot = wrong.</div>
   <div class="dots" id="recdots" style="margin-top:8px"></div>
@@ -601,6 +602,68 @@ function cardFor(prob,ask){if(ask==null||!(ask>0))return null;const fair=prob*10
 /* ---- record: own, local, honest ---- */
 function loadRecord(){return store.get('orbRecordV1',{windows:{},graded:[]})}
 function saveRecord(r){store.set('orbRecordV1',r)}
+/* ---- one-time Space import (owner-requested Dec 25, 2026) ----
+   Source: The Orb Space record retrieved Dec 25, 2026 ~9:07 PM ET.
+   Only its 10 graded windows are seeded (9 right / 1 wrong, preserved
+   exactly as graded there — never regraded here). The then-current
+   pending window KXBTC15M-26DEC252115-15 is intentionally NOT seeded:
+   as pending, this device would grade it from a stale last spot; as
+   graded, its result would be invented. Skipping it also prevents any
+   double-count — it stays a gap unless this device recorded it itself.
+   Windows missing from the Space record stay gaps; none are invented.
+   Dedupe is by ticker and by window start, so an existing local entry
+   for the same window is never overwritten and re-running is a no-op.
+   The server record card stays separate and is never merged into this.
+   Rows oldest first: [ticker,closeMs,conf,coreConf,endForecast,
+   entryAskCents,entrySide,gradeSource,lastSpot,mode,result,satOut,
+   settlementValue,side,stateBucket,target] */
+const SPACE_IMPORT=[
+ ['KXBTC15M-26DEC251745-45',1798238700000,95.4,73.2,49816.44,51,'DOWN','official',49825.83,'patient','W',true,49825.83,'UP','LOCKED',49825.83],
+ ['KXBTC15M-26DEC251800-00',1798239600000,99,82.9,49811.46,63,'DOWN','official',49880.07,'early','W',true,49880.07,'UP','LOCKED',49843.13],
+ ['KXBTC15M-26DEC251815-15',1798240500000,99,79.9,49893.45,55,'UP','official',49980.88,'patient','W',true,49980.88,'UP','LOCKED',49880.07],
+ ['KXBTC15M-26DEC251830-30',1798241400000,99,90.6,49972.44,54,'DOWN','official',49833.02,'patient','W',true,49833.02,'DOWN','LOCKED',49980.88],
+ ['KXBTC15M-26DEC251845-45',1798242300000,68,67.3,49840.9,47,'UP','official',49931.02,'early','W',true,49931.02,'UP','UP/DOWN lean',49833.02],
+ ['KXBTC15M-26DEC251930-30',1798245000000,61.7,51.3,49708.6,41,'DOWN','official',49746.38,'early','L',false,49746.38,'DOWN','UP/DOWN lean',49721.6],
+ ['KXBTC15M-26DEC252015-15',1798247700000,64,62.9,49828.82,65,'DOWN','official',49804.2,'early','W',false,49804.2,'DOWN','UP/DOWN lean',49880.25],
+ ['KXBTC15M-26DEC252030-30',1798248600000,70.5,69.4,49892.7,76,'UP','official',49971.66,'patient','W',true,49971.66,'UP','UP/DOWN lean',49804.2],
+ ['KXBTC15M-26DEC252045-45',1798249500000,63.4,58.4,50024.55,55,'UP','official',49974.35,'patient','W',true,49974.35,'UP','UP/DOWN lean',49971.66],
+ ['KXBTC15M-26DEC252100-00',1798250400000,51.2,53.7,49969.69,64,'DOWN','official',49967.4,'patient','W',true,49967.4,'DOWN','NOT LOCKED',49974.35]];
+function importedCount(r){const seen=new Set();
+ const add=x=>{if(x&&x.source==='space-import')seen.add(x.ticker||x.key)};
+ Object.values(r.windows||{}).forEach(add);(r.graded||[]).forEach(add);return seen.size}
+function seedSpaceImport(){let r=loadRecord();
+ if(!r||typeof r!=='object'||Array.isArray(r))r={windows:{},graded:[]};
+ if(!r.windows||typeof r.windows!=='object'||Array.isArray(r.windows))r.windows={};
+ if(!Array.isArray(r.graded))r.graded=[];
+ const tickers=new Set(),starts=new Set();
+ const note=x=>{if(!x)return;if(x.ticker)tickers.add(x.ticker);
+  if(x.key)starts.add(String(x.key));if(x.start)starts.add(String(x.start))};
+ Object.keys(r.windows).forEach(k=>{starts.add(k);note(r.windows[k])});
+ r.graded.forEach(note);
+ let added=0;
+ for(const row of SPACE_IMPORT){
+  const [ticker,closeMs,conf,coreConf,endForecast,entryAskCents,entrySide,
+   gradeSource,lastSpot,mode,result,satOut,settlementValue,side,stateBucket,target]=row;
+  const start=closeMs-900000,key=String(start);
+  if(tickers.has(ticker)||starts.has(key))continue;
+  const right=result==='W';
+  const rec={key,start,closeMs,label:localWindowLabel(start),ticker,side,conf,coreConf,
+   forecast:endForecast,endForecast,target,
+   /* The $5 book prices a window only at an ask for its graded side.
+      Where the Space entry side differs from the graded side, both are
+      preserved below and ask stays null rather than pricing the graded
+      side at the other side's ask. Sat-out windows keep their recorded
+      ask, matching this device's hypothetical book, which also counts
+      patient sit-outs at their recorded ask. Paper only either way. */
+   ask:entrySide===side?entryAskCents/100:null,
+   entryAskCents,entrySide,gradeSource,lastSpot,mode,result,satOut,
+   settlementValue,stateBucket,source:'space-import',importedOn:'2026-12-25',
+   graded:true,right,settled:right?side:(side==='UP'?'DOWN':'UP'),endSpot:settlementValue};
+  r.windows[key]=rec;r.graded.push(rec);tickers.add(ticker);starts.add(key);added++}
+ if(!added)return; /* repeat import: literal no-op, nothing rewritten */
+ r.graded.sort((a,b)=>((a.start||a.firstT||0)-(b.start||b.firstT||0)));
+ saveRecord(r)}
+seedSpaceImport();
 function recordTick(c,now){if(!c.ready)return;const r=loadRecord();let changed=false;
  for(const k of Object.keys(r.windows)){const rec=r.windows[k];
   if(+k+900000<=now&&!rec.graded){const endSpot=rec.lastSpot;
@@ -675,6 +738,28 @@ function qzUpdate(c,now){
 /* ---- rendering ---- */
 function setRows(id,rows){const sig=rows.map(r=>r.join('|')).join('~');if(S.sig[id]===sig)return;S.sig[id]=sig;
  $(id).innerHTML=rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')}
+/* Record/evidence painting runs even while the feed is not ready, so a
+   fresh phone shows its seeded record instead of a false 0R / 0W. */
+function paintRecord(rec,st){
+ setRows('evrows',[['Graded windows',String(st.g.length)],['Right / wrong',st.right+' / '+st.wrong],
+  ['Win %',st.pct==null?'—':fmtPct(st.pct)],['Streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
+  ['$5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
+  ['Not recorded','windows never opened here and not in the Space import are not counted'],
+  ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
+    if(!sg.length)return 'collecting — shadow logged from now on';
+    const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
+    return sg.length+' graded · Brier live '+brier(x=>x.conf).toFixed(3)+' vs shadow '+brier(x=>x.shadowConf).toFixed(3)+' (lower better)'})()]]);
+ $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
+ $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—'))
+   :'No graded windows yet on this device. Leave the Orb open through a close.';
+ const impN=importedCount(rec);
+ $('importnote').textContent=impN?('Includes '+impN+' window'+(impN===1?'':'s')+' imported from The Orb Space on Dec 25, 2026 — results preserved as graded there, gaps stay gaps. The then-current pending window was not imported, so it cannot be double-counted.'):'';
+ $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
+ setRows('recrows',[['Evidence',st.g.length+' graded windows'],['$5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
+  ['Mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—'],['Best streak',st.best?st.best+' right':'—']]);
+ setRows('recentrows',st.g.slice(-12).reverse().map(x=>[(x.start?localWindowLabel(x.start):x.label)+' · '+x.side+' '+fmtPct(x.conf),
+   (x.right?'✅ right':'❌ wrong')+' · settled '+x.settled]));
+ if($('tab-record').classList.contains('on'))drawSpark(st)}
 let rugHidden=store.get('orbRugHidden',{});
 function render(){if(document.hidden)return;const now=Date.now();const c=compute(now);S.last=c;
  const live=c.ready&&!c.stale;$('livedot').className='dot'+(live?'':' stale');
@@ -688,7 +773,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('state').textContent='⏳ WAITING';$('statereason').textContent=c.reason||'Waiting for the exact Kalshi floor_strike.';
   $('forecast').textContent='End ≈ —';$('cones').textContent='No forecast until the exact target lands.';
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
-  if(c.spot)$('spot').textContent=fmt$(c.spot);return;}
+  if(c.spot)$('spot').textContent=fmt$(c.spot);
+  const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
  const rec=recordTick(c,now),st=recordStats(rec);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
@@ -793,23 +879,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['VWAP',fmt$(c.vwap)],['Volatility (1m σ)',(c.sig*100).toFixed(3)+'%'],
   ['Typical remaining move','$'+c.spread.toFixed(0)]];
  setRows('chartrows',chartRows);setRows('charttabrows',chartRows);
- setRows('evrows',[['Graded windows',String(st.g.length)],['Right / wrong',st.right+' / '+st.wrong],
-  ['Win %',st.pct==null?'—':fmtPct(st.pct)],['Streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
-  ['$5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
-  ['Not recorded','windows never opened here are not counted'],
-  ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
-    if(!sg.length)return 'collecting — shadow logged from now on';
-    const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
-    return sg.length+' graded · Brier live '+brier(x=>x.conf).toFixed(3)+' vs shadow '+brier(x=>x.shadowConf).toFixed(3)+' (lower better)'})()]]);
- /* record tab */
- $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
- $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—')+' · graded vs exact Kalshi floor_strike, tie = UP')
-   :'No graded windows yet on this device. Leave the Orb open through a close.';
- $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
- setRows('recrows',[['Evidence',st.g.length+' graded windows'],['$5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
-  ['Mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—'],['Best streak',st.best?st.best+' right':'—']]);
- setRows('recentrows',st.g.slice(-12).reverse().map(x=>[(x.start?localWindowLabel(x.start):x.label)+' · '+x.side+' '+fmtPct(x.conf),
-   (x.right?'✅ right':'❌ wrong')+' · settled '+x.settled]));
+ paintRecord(rec,st);
  /* widget preview */
  $('wPct').textContent=fmtPct(c.conf);$('wSide').textContent=sideArrow+' '+c.side+' · '+stateTxt;
  $('wNote').textContent='End \u2248 '+fmt$(c.median)+' \u00b7 '+c.mins.toFixed(1)+'m left \u00b7 flip '+fmtPct(c.flip);
