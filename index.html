@@ -43,6 +43,21 @@ body.reducemotion *,body.reducemotion::before{animation:none!important;transitio
 .toggle button{flex:1;border:0;background:transparent;border-radius:12px;font-weight:800;color:var(--mut)}
 .toggle button[aria-pressed="true"]{background:var(--btn);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .modenote{color:var(--mut);font-size:13px;margin-top:8px;text-align:center}
+.qz{margin-top:12px;border:1px solid var(--line);background:var(--card2);border-radius:16px;padding:12px;text-align:left}
+.qzhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qzhead b{font-size:16px}.qzamt{font-weight:900;color:var(--acc)}
+.qzchip{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:900}
+#qzToggle{margin-left:auto;min-width:76px;font-weight:900;color:var(--mut)}
+#qzToggle[aria-pressed="true"]{background:var(--btn);color:var(--acc);box-shadow:inset 0 0 0 1px var(--line)}
+.qz input[type=range]{min-height:44px;padding:0;border:0;background:transparent;accent-color:var(--acc);cursor:pointer}
+.qz input[type=range]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.qz.off input[type=range]{opacity:.45}
+.qzticks{position:relative;height:20px;font-size:12px;color:var(--mut);font-weight:700}
+.qzticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.qzticks span:first-child{transform:none}.qzticks span:last-child{transform:translateX(-100%)}
+.qz .tile{background:var(--card)}
+.qzstatus{font-weight:800;margin-top:10px}
+.orbhero.observing{--glowc:255,214,10}
 .hero{text-align:center;overflow:hidden;position:relative}
 .orbhero{--glow:54px;--glowc:var(--glowrgb);--pulse:3.2s;--elapsed:0;width:min(292px,72vw);aspect-ratio:1;margin:18px auto 10px;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 32% 26%,var(--orb-a) 0 5%,var(--orb-b) 13%,var(--orb-c) 32%,var(--orb-d) 56%,var(--orb-e) 80%,var(--orb-f) 100%);box-shadow:0 0 var(--glow) rgba(var(--glowc),.5),0 24px 50px #0008,inset -26px -30px 60px #000a,inset 14px 18px 40px #ffffff55;animation:orbpulse var(--pulse) ease-in-out infinite}
 .orbhero>div{position:relative;z-index:2}
@@ -134,10 +149,30 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <div class="toggle" role="group" aria-label="Early or patient mode">
    <button id="modeEarly" aria-pressed="true">⚡ Early</button>
    <button id="modePatient" aria-pressed="false">🧘 Patient</button>
-  </div><div class="modenote" id="modenote">Early: paper lean shown every window.</div>
+  </div><div class="modenote" id="modenote">Early: paper lean shown every window — unless BTC hovers in your quiet zone.</div>
   <div class="toggle" role="group" aria-label="Condensed or full view" style="margin-top:10px">
    <button id="viewCond" aria-pressed="true">Condensed</button>
    <button id="viewFull" aria-pressed="false">Full</button>
+  </div>
+  <div class="qz" id="qzcard" aria-label="Quiet zone settings">
+   <div class="qzhead"><b>🤫 Quiet zone</b>
+    <span>within <span class="qzamt" id="qzAmount">$40</span> of the target, either side</span>
+    <span class="qzchip" id="qzPick">★ The Orb's pick</span>
+    <button id="qzToggle" aria-pressed="true" aria-label="Quiet zone on or off">On</button>
+   </div>
+   <input type="range" id="qzSlider" min="1" max="100" step="1" value="40"
+    aria-label="Quiet zone size in dollars from the target, either side">
+   <div class="qzticks" aria-hidden="true">
+    <span style="left:0%">$1</span><span style="left:24.2%">$25</span>
+    <span style="left:39.4%">$40 ★</span><span style="left:59.6%">$60</span>
+    <span style="left:100%">$100</span>
+   </div>
+   <div class="grid2">
+    <div class="tile"><div class="k">Calls this window</div><div class="v" id="qzCalls">0</div></div>
+    <div class="tile"><div class="k">Observing</div><div class="v" id="qzObs">—</div></div>
+   </div>
+   <div class="qzstatus" id="qzStatus">Waiting for fresh spot + exact target — no guessing.</div>
+   <div class="small mut" id="qzNote">The Orb waits while BTC hovers within $40 of the target and calls again once it breaks away. Early mode only — LOCKED always shows. Exact % and forecast stay on screen while observing.</div>
   </div>
  </div>
 
@@ -154,7 +189,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <div class="tile"><div class="k">BTC spot</div><div class="v" id="spot">—</div><div class="n" id="spotage">—</div></div>
    <div class="tile"><div class="k">Target</div><div class="v" id="target">—</div><div class="n" id="targetnote">Kalshi floor_strike</div></div>
    <div class="tile"><div class="k">Distance</div><div class="v" id="distance">—</div><div class="n" id="distnote">—</div></div>
-   <div class="tile"><div class="k">Paper call</div><div class="v" id="papercall">—</div><div class="n">hypothetical only · no orders</div></div>
+   <div class="tile"><div class="k">Paper call</div><div class="v" id="papercall">—</div><div class="n" id="papernote">hypothetical only · no orders</div></div>
   </div>
   <button id="rugpill" aria-expanded="false" aria-controls="rugdetail"></button>
   <div id="rugdetail" class="small" style="text-align:left"></div>
@@ -286,6 +321,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <div><span><b>End-price forecast</b></span><span>Median price the Orb expects at close, with 50% and 80% cones. A cone is a range, not a promise.</span></div>
   <div><span><b>LOCKED</b></span><span>Late window, high %, low flip risk, distance holding. Still paper, still can lose.</span></div>
   <div><span><b>WAIT / NOT LOCKED</b></span><span>The Orb refuses to dress up a coin flip. Exact % stays on screen either way.</span></div>
+  <div><span><b>OBSERVING (quiet zone)</b></span><span>Early mode only: while BTC hovers within your quiet zone of the target, either side, the Orb waits instead of calling — then calls again once it breaks away. LOCKED always shows, even inside the zone. Exact % and forecast stay visible; the record is unaffected.</span></div>
   <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
   <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
@@ -331,6 +367,13 @@ const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
  news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
+/* ---- Quiet zone (display only): Early + Live view. While BTC hovers
+   within $X of the exact target, either side, the Orb shows OBSERVING
+   instead of calling; LOCKED always shows. Forecast, probabilities,
+   state engine, record and shadow layers are never touched. ---- */
+const QZSET=(()=>{const q=store.get('orbQuietZone',null)||{};
+ return{on:q.on!==false,amount:clamp(Math.round(+q.amount)||40,1,100)}})();
+const QZ={key:null,calls:0,phase:null,obsSince:null,active:false};
 window.addEventListener('error',e=>{S.errs.unshift({t:Date.now(),m:String(e.message||'error').slice(0,160)});S.errs=S.errs.slice(0,20);store.set('orbErrs',S.errs)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 function announce(m){$('announcer').textContent=m}
@@ -579,6 +622,56 @@ function recordStats(r){const g=r.graded.filter(x=>x.right!=null);const right=g.
  let best=0,run=0;for(const x of g){run=x.right?run+1:0;if(run>best)best=run}
  return{g,right,wrong:g.length-right,pct:g.length?right/g.length*100:null,book,bookN,bw,bl,best,
   streak:g.length?streak:0,streakRight:g.length?g[g.length-1].right:null}}
+/* ---- quiet zone state machine (display only) ---- */
+function qzFmtTimer(ms){const sec=Math.max(0,Math.floor(ms/1000));
+ return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function qzPaintSettings(){
+ $('qzAmount').textContent='$'+QZSET.amount;
+ $('qzPick').style.display=QZSET.amount===40?'':'none';
+ $('qzToggle').textContent=QZSET.on?'On':'Off';
+ $('qzToggle').setAttribute('aria-pressed',QZSET.on);
+ $('qzcard').classList.toggle('off',!QZSET.on);
+ const sl=$('qzSlider');if(+sl.value!==QZSET.amount)sl.value=QZSET.amount;
+ sl.setAttribute('aria-valuetext','$'+QZSET.amount+' from the target, either side'+(QZSET.amount===40?" — The Orb's pick":''));
+ $('qzNote').textContent='The Orb waits while BTC hovers within $'+QZSET.amount+
+  ' of the target and calls again once it breaks away. Early mode only — LOCKED always shows. Exact % and forecast stay on screen while observing.'}
+function qzUpdate(c,now){
+ if(QZ.key!==c.w.key){QZ.key=c.w.key;QZ.calls=0;QZ.phase=null;QZ.obsSince=null}
+ let botMode='live';try{botMode=localStorage.getItem('orbBotModeV1')||'live'}catch(e){}
+ const fresh=c.ready&&!c.stale&&isFinite(c.spot)&&isFinite(c.target);
+ const locked=fresh&&c.state==='LOCKED';
+ const inside=fresh&&Math.abs(c.dist)<=QZSET.amount;
+ const active=fresh&&botMode==='live'&&S.mode==='early'&&QZSET.on&&inside&&!locked;
+ /* calling = a call is on screen: Early (not observing), or LOCKED in
+    Patient. Anything else pauses without inflating the count. */
+ const calling=fresh&&botMode==='live'&&!active&&(S.mode==='early'||locked);
+ let announceMsg=null;
+ if(active){
+  if(QZ.phase!=='observing'){announceMsg='Observing — BTC is inside your $'+QZSET.amount+' quiet zone. The Orb calls again once it breaks away.'}
+  if(QZ.phase!=='observing'||QZ.obsSince==null)QZ.obsSince=now;
+  QZ.phase='observing';
+ }else if(calling){
+  if(QZ.phase!=='calling'){QZ.calls++;if(QZ.phase==='observing')
+   announceMsg='Breakaway — The Orb is calling '+c.side+' '+fmtPct(c.conf)+'.'}
+  QZ.phase='calling';QZ.obsSince=null;
+ }else{QZ.obsSince=null} /* paused: stale / Patient / Delayed / no target */
+ QZ.active=active;
+ const obsMs=active&&QZ.obsSince!=null?now-QZ.obsSince:0;
+ let msg=null,status;
+ if(active){const d=Math.round(Math.abs(c.dist));
+  msg='BTC is hovering '+(d===0?'right at the target':'$'+d+' '+(c.dist>0?'above':'below')+' the target')+
+   ', inside your $'+QZSET.amount+' quiet zone. The Orb calls again once it breaks away. Observing for '+qzFmtTimer(obsMs)+'.';
+  status='🤫 Observing for '+qzFmtTimer(obsMs)+' — waiting for breakaway.'}
+ else if(!fresh)status='Waiting for fresh spot + exact target — no guessing.';
+ else if(botMode!=='live')status='Quiet zone applies to the live Early view only.';
+ else if(locked&&inside&&QZSET.on)status='🔒 LOCKED overrides the quiet zone.';
+ else if(S.mode!=='early')status='Patient mode — quiet zone applies in Early only.';
+ else if(!QZSET.on)status='Off — Early calls show even beside the target.';
+ else status='Outside the zone — calling normally.';
+ $('qzCalls').textContent=String(QZ.calls);
+ $('qzObs').textContent=active?qzFmtTimer(obsMs):'—';
+ $('qzStatus').textContent=status;
+ return{active,msg,announceMsg,inside,locked}}
 /* ---- rendering ---- */
 function setRows(id,rows){const sig=rows.map(r=>r.join('|')).join('~');if(S.sig[id]===sig)return;S.sig[id]=sig;
  $(id).innerHTML=rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')}
@@ -586,37 +679,46 @@ let rugHidden=store.get('orbRugHidden',{});
 function render(){if(document.hidden)return;const now=Date.now();const c=compute(now);S.last=c;
  const live=c.ready&&!c.stale;$('livedot').className='dot'+(live?'':' stale');
  $('livetext').textContent=!c.ready?'WAITING':live?'LIVE':'DELAYED';
- if(!c.ready){$('target').textContent='—';$('targetnote').textContent='Kalshi floor_strike unavailable — no estimate';
+ if(!c.ready){qzUpdate(c,now);
+  $('stSide').textContent='—';$('stSide').className='side';$('stPct').textContent='—';
+  $('stState').textContent='waiting for feed';$('orbside').textContent='READING';
+  $('papernote').textContent='hypothetical only · no orders';
+  $('target').textContent='—';$('targetnote').textContent='Kalshi floor_strike unavailable — no estimate';
   $('distance').textContent='—';$('distnote').textContent='waiting for exact target';$('papercall').textContent='WAIT';
   $('state').textContent='⏳ WAITING';$('statereason').textContent=c.reason||'Waiting for the exact Kalshi floor_strike.';
   $('forecast').textContent='End ≈ —';$('cones').textContent='No forecast until the exact target lands.';
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
   if(c.spot)$('spot').textContent=fmt$(c.spot);return;}
  const rec=recordTick(c,now),st=recordStats(rec);
+ const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
- $('stSide').textContent=sideArrow+' '+c.side;$('stSide').className='side '+(c.side==='UP'?'up':'down');
- $('stPct').textContent=fmtPct(c.conf);$('stState').textContent=c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT':'🔓 '+c.state;
+ if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
+  $('stState').textContent='quiet zone · $'+QZSET.amount+' either side'}
+ else{$('stSide').textContent=sideArrow+' '+c.side;$('stSide').className='side '+(c.side==='UP'?'up':'down');
+  $('stState').textContent=c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT':'🔓 '+c.state}
+ $('stPct').textContent=fmtPct(c.conf);
  $('stTimer').textContent=c.mins.toFixed(1)+'m left';$('stForecast').textContent='End \u2248 '+fmt$(c.median);
  $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left · grade '+c.grade;
- $('orbpct').textContent=fmtPct(c.conf);$('orbside').textContent=sideArrow+' '+c.side+' LEAN';
- const hero=$('orbhero');hero.className='orbhero'+(c.state==='LOCKED'?' locked':c.rug>=45?' rug':'');
+ $('orbpct').textContent=fmtPct(c.conf);$('orbside').textContent=qz.active?'OBSERVING':sideArrow+' '+c.side+' LEAN';
+ const hero=$('orbhero');hero.className='orbhero'+(c.state==='LOCKED'?' locked':qz.active?' observing':c.rug>=45?' rug':'');
  const glowT=clamp((c.conf-50)/50,0,1);
  hero.style.setProperty('--glow',(38+glowT*72).toFixed(0)+'px');
  hero.style.setProperty('--pulse',(3.6-glowT*2.1).toFixed(2)+'s');
  hero.style.setProperty('--elapsed',clamp((15-c.mins)/15*100,0,100).toFixed(1));
  const elapsedMin=15-c.mins;
  $('checkdots').innerHTML=[1,3,5,7,11].map(m=>'<span>'+m+'m</span><i class="'+(elapsedMin>=m?'on':'')+'"></i>').join('');
- const stateTxt=c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT — '+c.side+' lean':'🔓 NOT LOCKED — '+c.side+' lean';
- $('state').textContent=stateTxt;$('state').className='state '+(c.side==='UP'?'up':'down');
- $('statereason').textContent=c.reason+(S.mode==='patient'?(c.state==='LOCKED'?' Patient: acting (paper).':' Patient: sitting out until LOCKED.'):'');
+ const stateTxt=qz.active?'🤫 OBSERVING':c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT — '+c.side+' lean':'🔓 NOT LOCKED — '+c.side+' lean';
+ $('state').textContent=stateTxt;$('state').className='state '+(qz.active?'amb':c.side==='UP'?'up':'down');
+ $('statereason').textContent=qz.active?qz.msg:c.reason+(S.mode==='patient'?(c.state==='LOCKED'?' Patient: acting (paper).':' Patient: sitting out until LOCKED.'):'');
  $('forecast').textContent='End ≈ '+fmt$(c.median);
  $('cones').textContent='50% cone '+fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1])+' · 80% cone '+fmt$(c.cone80[0])+' – '+fmt$(c.cone80[1]);
  $('spot').textContent=fmt$(c.spot);$('spotage').textContent=S.spotSrc+' · '+Math.max(0,Math.round((now-S.spotT)/1000))+'s old';
  $('target').textContent=fmt$(c.target);$('targetnote').textContent=c.targetSrc;
  $('distance').textContent=sgn$(c.dist);$('distance').className='v '+(c.dist>=0?'up':'down');
- $('distnote').textContent='typical remaining move ≈ $'+c.spread.toFixed(0)+' · z '+c.z.toFixed(2);
- $('papercall').textContent=(S.mode==='patient'&&c.state!=='LOCKED')?'SIT OUT':'PAPER '+c.side;
- $('papercall').className='v '+(c.side==='UP'?'up':'down');
+ $('distnote').textContent='typical remaining move ≈ $'+c.spread.toFixed(0)+' · z '+c.z.toFixed(2)+(qz.active?' · inside quiet zone':'');
+ $('papercall').textContent=qz.active?'OBSERVING':(S.mode==='patient'&&c.state!=='LOCKED')?'SIT OUT':'PAPER '+c.side;
+ $('papercall').className='v '+(qz.active?'amb':c.side==='UP'?'up':'down');
+ $('papernote').textContent=qz.active?'sit out · hypothetical only · no orders':'hypothetical only · no orders';
  /* rug pill */
  const pill=$('rugpill'),hiddenAt=rugHidden[c.w.key];
  const showRug=c.rug>=30&&!(hiddenAt!=null&&c.rug<=hiddenAt+14);
@@ -646,7 +748,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  $('touch').textContent=fmtPct(c.touch)+' (touch ≠ settle)';
  $('agree').textContent=c.agree+'%'+(c.oppNames.length?' · against: '+c.oppNames.slice(0,2).join(', '):'');
  $('grade').textContent=c.grade+' · regime '+c.regime;
- $('onething').textContent=c.rug>=45?'Rug risk '+c.rug+'/100':Math.abs(c.z)<.35?'Distance — coin-flip zone':c.flip>35?'Flip risk '+fmtPct(c.flip):'Distance holding at '+sgn$(c.dist);
+ $('onething').textContent=qz.active?'Quiet zone — waiting for breakaway':c.rug>=45?'Rug risk '+c.rug+'/100':Math.abs(c.z)<.35?'Distance — coin-flip zone':c.flip>35?'Flip risk '+fmtPct(c.flip):'Distance holding at '+sgn$(c.dist);
  if(S.tape){const b=Math.round(S.tape.buy*100);$('buybar').style.width=b+'%';$('sellbar').style.width=(100-b)+'%';
   $('flowverdict').textContent=b>=55?'▲ Buyers pressing '+b+'%':b<=45?'▼ Sellers pressing '+(100-b)+'%':'◆ Balanced '+b+'% buyers';
   $('flownote').textContent='green = buyers · pink = sellers · last '+S.tape.n+' trades'}
@@ -676,6 +778,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale'],
   ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)']]);
  const warns=[];
+ if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
  if(c.flip>35)warns.push(['⚠️ Flip risk',fmtPct(c.flip)+' > 35% gate']);
  if(c.disagree>=30)warns.push(['⚠️ Disagreement',c.disagree+'% — '+c.oppNames.slice(0,2).join(', ')]);
@@ -717,6 +820,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
+ else if(qz.announceMsg)announce(qz.announceMsg);
  S.lastState=c.state;
  drawCharts(c,st);
 }
@@ -776,7 +880,7 @@ function drawCharts(c,st){if($('tab-chart').classList.contains('on')){drawPrice(
 /* ---- UI wiring ---- */
 function setMode(m){S.mode=m;store.set('orbMode',m);
  $('modeEarly').setAttribute('aria-pressed',m==='early');$('modePatient').setAttribute('aria-pressed',m==='patient');
- $('modenote').textContent=m==='early'?'Early: paper lean shown every window.':'Patient: acts (paper) only on LOCKED, otherwise sits out.';render()}
+ $('modenote').textContent=m==='early'?'Early: paper lean shown every window — unless BTC hovers in your quiet zone.':'Patient: acts (paper) only on LOCKED, otherwise sits out.';render()}
 function setView(v){S.view=v;store.set('orbView',v);
  $('viewCond').setAttribute('aria-pressed',v==='condensed');$('viewFull').setAttribute('aria-pressed',v==='full');
  $('fullwrap').hidden=v!=='full';render()}
@@ -786,6 +890,11 @@ function setTheme(t){if(!['matrix','navy','light'].includes(t))t='matrix';S.them
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t==='light'?'#eaffef':t==='navy'?'#07142e':'#000000';render()}
 function cycleTheme(){setTheme(S.theme==='matrix'?'navy':S.theme==='navy'?'light':'matrix')}
 $('modeEarly').onclick=()=>setMode('early');$('modePatient').onclick=()=>setMode('patient');
+/* quiet zone controls: persisted, display only */
+qzPaintSettings();
+$('qzToggle').onclick=()=>{QZSET.on=!QZSET.on;store.set('orbQuietZone',QZSET);qzPaintSettings();render()};
+$('qzSlider').addEventListener('input',e=>{QZSET.amount=clamp(Math.round(+e.target.value)||40,1,100);
+ store.set('orbQuietZone',QZSET);qzPaintSettings();render()});
 $('viewCond').onclick=()=>setView('condensed');$('viewFull').onclick=()=>setView('full');
 $('themebtn').onclick=cycleTheme;
 $('themebtn2').onclick=cycleTheme;
@@ -835,7 +944,7 @@ async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live 
  x.font='900 64px Georgia,serif';x.fillText('THE ORB',540,120);
  x.font='34px sans-serif';x.fillStyle=T.mut;x.fillText('BTC 15-Minute Analyzer · paper only',540,172);
  x.fillStyle='#fff';x.font='900 150px sans-serif';x.fillText(fmtPct(c.conf),540,530);
- x.font='900 52px sans-serif';x.fillText((c.side==='UP'?'▲ UP':'▼ DOWN')+' · '+c.state,540,610);
+ x.font='900 52px sans-serif';x.fillText((c.side==='UP'?'▲ UP':'▼ DOWN')+' · '+(QZ.active?'OBSERVING':c.state),540,610);
  x.fillStyle=T.ink;x.font='700 56px Georgia,serif';x.fillText('End ≈ '+fmt$(c.median),540,900);
  x.font='36px sans-serif';x.fillStyle=T.mut;
  x.fillText('50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1]),540,950);
