@@ -383,7 +383,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
   <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, news shadow, and the Settlement Lens. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
   <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
-  <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), deterministic ensemble settlement paths across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
+  <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -1081,46 +1081,56 @@ function weatherCalc(a){
   liquidation:{drift:liqDir*a.spread/Math.max(a.mins,1)*.9,vol:1.45,jump:.025},
   chop:{drift:-a.dist/Math.max(a.mins,1)*.38,vol:.62,jump:.001},
   'settlement-average':{drift:((sl.forecastAvg!=null?sl.forecastAvg:a.median)-composite)/Math.max(a.mins,1),vol:.9,jump:.003}};
- const totalPaths=840,alloc={};let assigned=0;
+ const totalPaths=10000,alloc={};let assigned=0;
  const remainders=[];
  for(const name of Object.keys(priors)){const exact=weighted.weights[name]*totalPaths;
   alloc[name]=Math.floor(exact);assigned+=alloc[name];remainders.push([exact-alloc[name],name])}
  remainders.sort((x,y)=>y[0]-x[0]);
  for(let i=0;assigned<totalPaths;i=(i+1)%remainders.length){alloc[remainders[i][1]]++;assigned++}
- const dt=.25,steps=Math.max(1,Math.ceil(a.mins/dt));
+ const dt=.25,steps=Math.max(1,Math.ceil(a.mins/dt)),sqrtDt=Math.sqrt(dt);
  const sigmaUsd=Math.max(1,spot*a.sig);
- const allEnd=[],allSettle=[],scenarios={};
+ const allEnd=new Float64Array(totalPaths),allSettle=new Float64Array(totalPaths),scenarios={};
+ const shocks=new Float64Array(steps),jumps=new Float64Array(steps);
+ const driftDecay=new Float64Array(steps),finalStep=new Uint8Array(steps);
+ let finalWeight=0;
+ for(let step=0;step<steps;step++){const t=step*dt;
+  driftDecay[step]=Math.exp(-t/4.5)*dt;
+  if(a.mins-t<=1){finalStep[step]=1;finalWeight+=dt}}
+ const lockedSettlement=a.mins<=1&&sl.locked!=null;
+ const lockedSum=lockedSettlement?(sl.lockedAvg||composite)*sl.locked:0;
+ const unknownPrints=lockedSettlement?60-sl.locked:0;
+ let cursor=0,totalUp=0;
  for(const name of Object.keys(priors)){
-  const def=scenarioDefs[name],rng=weatherRng(weatherHash(a.w.key+':'+name));
-  const n=alloc[name];let up=0;const ends=[],settles=[];
-  for(let i=0;i<n;i++){
-   const mirror=i%2===1;let price=composite,finalSum=0,finalWeight=0;
-   /* antithetic pairs: odd path mirrors prior shocks via reseeded stream */
-   const pathRng=mirror?weatherRng(weatherHash(a.w.key+':'+name+':'+(i-1))):rng;
+  const def=scenarioDefs[name],n=alloc[name],ends=new Float64Array(n);
+  const volStep=sigmaUsd*def.vol*sqrtDt,jumpP=def.jump*dt*4;
+  let up=0;
+  /* Antithetic pairs share one deterministic shock/jump stream with
+     opposite signs: 10,000 paths, half the RNG/trig work, lower variance. */
+  for(let i=0;i<n;i+=2){
+   const rng=weatherRng(weatherHash(a.w.key+':'+name+':pair:'+(i>>1)));
+   for(let step=0;step<steps;step+=2){
+    const u1=Math.max(rng(),1e-9),u2=rng(),radius=Math.sqrt(-2*Math.log(u1)),angle=2*Math.PI*u2;
+    shocks[step]=radius*Math.cos(angle);
+    if(step+1<steps)shocks[step+1]=radius*Math.sin(angle)}
    for(let step=0;step<steps;step++){
-    const t=step*dt,remain=a.mins-t;
-    const u1=Math.max(pathRng(),1e-9),u2=pathRng();
-    let shock=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
-    if(mirror)shock=-shock;
-    let jump=0;const ju=pathRng();
-    if(ju<def.jump*dt*4)jump=(pathRng()<.5?-1:1)*sigmaUsd*(1.2+pathRng()*1.8)*(mirror?-1:1);
-    const drift=def.drift*Math.exp(-t/4.5);
-    price+=drift*dt+shock*sigmaUsd*def.vol*Math.sqrt(dt)+jump;
-    if(remain<=1){finalSum+=price*dt;finalWeight+=dt}}
-   const end=price;
-   let settleAvg;
-   if(a.mins<=1&&sl.locked!=null){
-    const unknown=60-sl.locked,lockedSum=(sl.lockedAvg||composite)*sl.locked;
-    const remainingAvg=finalWeight?finalSum/finalWeight:end;
-    settleAvg=(lockedSum+unknown*remainingAvg)/60;
-   }else settleAvg=finalWeight?finalSum/finalWeight:end;
-   ends.push(end);settles.push(settleAvg);allEnd.push(end);allSettle.push(settleAvg);
-   if(settleAvg>=a.target)up++}
+    jumps[step]=rng()<jumpP?(rng()<.5?-1:1)*sigmaUsd*(1.2+rng()*1.8):0}
+   const pairCount=Math.min(2,n-i);
+   for(let pair=0;pair<pairCount;pair++){
+    const sign=pair===0?1:-1;
+    let price=composite,finalSum=0;
+    for(let step=0;step<steps;step++){
+     price+=def.drift*driftDecay[step]+sign*(shocks[step]*volStep+jumps[step]);
+     if(finalStep[step])finalSum+=price*dt}
+    const end=price,remainingAvg=finalWeight?finalSum/finalWeight:end;
+    const settleAvg=lockedSettlement?(lockedSum+unknownPrints*remainingAvg)/60:remainingAvg;
+    ends[i+pair]=end;allEnd[cursor]=end;allSettle[cursor]=settleAvg;cursor++;
+    if(settleAvg>=a.target){up++;totalUp++}}}
+  const sortedEnds=Float64Array.from(ends).sort();
   scenarios[name]={paths:n,weight:weighted.weights[name]*100,
    pUp:n?up/n*100:null,brier:weighted.scores[name].brier,scoreN:weighted.scores[name].n,
-   medianEnd:weatherQuantile([...ends].sort((x,y)=>x-y),.5)}}
- allEnd.sort((x,y)=>x-y);allSettle.sort((x,y)=>x-y);
- const rawPUp=clamp(allSettle.filter(v=>v>=a.target).length/Math.max(1,allSettle.length)*100,.5,99.5);
+   medianEnd:weatherQuantile(sortedEnds,.5)}}
+ allEnd.sort();allSettle.sort();
+ const rawPUp=clamp(totalUp/totalPaths*100,.5,99.5);
  const analog=weatherAnalog({...a,regime});
  const analogWeight=analog.pUp!=null&&analog.n>=5?Math.min(.25,analog.n/(analog.n+40)):0;
  const blendedPUp=clamp(rawPUp*(1-analogWeight)+(analog.pUp||rawPUp)*analogWeight,.5,99.5);
