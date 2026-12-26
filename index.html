@@ -187,6 +187,68 @@ body.sheetopen{overflow:hidden}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (orientation:landscape) and (min-width:760px){.wrap{max-width:1180px}.landgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.landgrid>.card{margin:0 0 14px}.gaugesplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}}
 @media (max-width:420px){.orbpct{font-size:54px}.forecast{font-size:28px}h1{font-size:26px}}
+
+/* ===== Consolidated decision shell (display/navigation only) ===== */
+.wrap{padding:8px 10px}
+header{padding:2px 2px 6px;gap:9px}
+.orbmini{width:38px;height:38px}
+h1{font-size:21px}
+header .sub{font-size:11px}
+header .sub+.sub{display:none}
+#stickybar{top:4px;padding:6px 10px;border-radius:12px;font-size:13px}
+#stickybar .side{font-size:16px}
+#tab-call.on{display:flex;flex-direction:column}
+#tab-call>.card{order:3}
+#tab-call>.landgrid{order:2}
+#tab-call>#gauges{order:4}
+#tab-call>#fullwrap{order:5}
+#tab-call>#botModes{order:3}
+#coreHero{order:1;background:linear-gradient(160deg,var(--card2),var(--card) 55%);border:1px solid var(--line);border-radius:20px;padding:10px 12px;margin:8px 0 4px;box-shadow:0 0 0 1px rgba(0,255,65,.08),0 10px 30px #000c,0 0 24px rgba(0,255,65,.07)}
+#coreHero .herotop{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px}
+#coreHero .herogrid{display:grid;grid-template-columns:148px minmax(0,1fr);gap:10px;align-items:center}
+#coreHero .orbhero{width:148px;margin:14px auto 8px;--glow:34px}
+#coreHero .orbpct{font-size:38px}
+#coreHero .orbside{font-size:13px;letter-spacing:1.2px}
+#coreHero .state{font-size:19px;margin:2px 0}
+#coreHero .forecast{font-size:24px;margin:4px 0 0}
+#coreHero #statereason,#coreHero #cones{font-size:12px}
+#coreHero .checkdots{justify-content:flex-start;margin-top:2px}
+#decisionStrip{display:grid;grid-template-columns:1.15fr 1fr 1fr 1.25fr;gap:7px;margin-top:9px}
+#decisionStrip .dcell{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:7px 8px;min-width:0}
+#decisionStrip .dk{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);font-weight:800}
+#decisionStrip .dv{font-size:16px;font-weight:900;margin-top:2px;overflow-wrap:anywhere;line-height:1.25}
+#decisionStrip .dn{font-size:11px;color:var(--mut);overflow-wrap:anywhere}
+#dsDecision.paper{color:var(--grn)}#dsDecision.no{color:var(--amb)}
+#coreHero .tiles4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px;text-align:left}
+#coreHero .tiles4 .tile{padding:7px 8px;border-radius:12px}
+#coreHero .tiles4 .v{font-size:15px}
+#coreHero .tiles4 .k{font-size:10px}
+#coreHero .tiles4 .n{font-size:10px}
+#pillDeck{margin-top:9px}
+.pillrail{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.pillrail::-webkit-scrollbar{display:none}
+.pillrail>button{flex:0 0 164px;scroll-snap-align:start;width:auto!important;margin-top:0!important;min-height:66px;border-radius:16px!important;text-align:left;padding:8px 11px;white-space:normal}
+.pillrail>button .pt{display:block;font-family:var(--font-display);font-size:13px;letter-spacing:.4px;line-height:1.25}
+.pillrail>button .ps{display:block;font-size:11px;font-weight:700;opacity:.85;margin:1px 0 3px}
+.pillrail>button .pv{display:block;font-size:11px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pillDeck .pilldetails>div{margin-top:8px;text-align:left}
+#pillDeck #deepcheck{margin-top:8px}
+#tab-radar .radarhead{margin:8px 0 0}
+#tab-radar #pillDeck{margin-top:0}
+#tab-radar .pillrail{flex-wrap:wrap;overflow:visible}
+#tab-radar .pillrail>button{flex:1 1 200px}
+@media (max-width:520px){
+ #decisionStrip{grid-template-columns:1fr 1fr}
+ #coreHero .tiles4{grid-template-columns:1fr 1fr}
+ #coreHero .herogrid{grid-template-columns:126px minmax(0,1fr)}
+ #coreHero .orbhero{width:126px}
+ #coreHero .orbpct{font-size:32px}
+ #stForecast{display:none}
+}
+@media (orientation:landscape) and (min-width:760px){
+ #coreHero .herogrid{grid-template-columns:170px minmax(0,1fr)}
+ #coreHero .orbhero{width:170px}
+}
 @media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
 </style>
 </head>
@@ -358,6 +420,12 @@ body.sheetopen{overflow:hidden}
   <div class="legend">Line = RSI · above 70 stretched up · below 30 stretched down. RSI is one input, never the call by itself.</div></div>
 </section>
 
+<section class="tab" id="tab-radar" aria-label="Radar">
+ <div class="card radarhead"><h2>◉ Radar · shadow deck</h2>
+ <p class="small mut" style="margin:0">Same live pills as the Core first screen — one copy, moved here. Shadow only: none of these move the live %, forecast, PAPER call, or canonical server record.</p>
+ <div id="radarSlot"></div></div>
+</section>
+
 <section class="tab" id="tab-record" aria-label="Record">
  <div class="card"><h2>🌐 The Orb record · server settlement (canonical)</h2>
   <div class="forecast" id="serverhead">Loading…</div>
@@ -382,7 +450,7 @@ body.sheetopen{overflow:hidden}
  <div class="card"><h2>Recent archive windows (secondary)</h2><div class="rows" id="recentrows"><div><span class="mut">Nothing graded yet in the archive — leave the Orb open through a close.</span></div></div></div>
 </section>
 
-<section class="tab" id="tab-more" aria-label="More">
+<section class="tab" id="tab-more" aria-label="Learn">
  <div class="card"><h2>Widget preview</h2>
   <div class="widget" role="img" aria-label="Home screen widget preview">
    <div class="orbmini"></div><div style="font-weight:900;letter-spacing:1px">THE ORB</div>
@@ -429,10 +497,11 @@ body.sheetopen{overflow:hidden}
 <section class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
  <div class="sheethead"><h2 id="menuTitle">Menu</h2><button class="sheetclose" type="button" data-close aria-label="Close menu">✕</button></div>
  <div class="menulist">
-  <button type="button" data-tab="call" class="on" aria-current="page"><span aria-hidden="true">🔮</span><span>Call<span class="menusub">Live forecast, gauges, quiet zone</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="call" class="on" aria-current="page"><span aria-hidden="true">🔮</span><span>Core<span class="menusub">Decision hero, forecast, gauges, quiet zone</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
   <button type="button" data-tab="chart"><span aria-hidden="true">〰️</span><span>Chart<span class="menusub">Price, target, forecast cone, RSI</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="radar"><span aria-hidden="true">◉</span><span>Radar<span class="menusub">Glitch, Source Code, Timeline Rain + shadow pills</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
   <button type="button" data-tab="record"><span aria-hidden="true">▦</span><span>Record<span class="menusub">Server settlement record (canonical) + archive</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
-  <button type="button" data-tab="more"><span aria-hidden="true">•••</span><span>More<span class="menusub">Widget, share card, Learn, health, about</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="more"><span aria-hidden="true">•••</span><span>Learn<span class="menusub">Learn the Orb, widget, share card, health, about</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
  </div>
 </section>
 <section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
@@ -3545,6 +3614,126 @@ function build(){
   setInterval(function(){if(!document.hidden&&(mode==="delayed"||mode==="replay"||mode==="backtest"))render();},1000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script>
+
+<!-- Consolidated shell: display/navigation mapping only. Reuses existing
+     elements/IDs/handlers; brain, forecast, records, canonical server
+     record, shadows, Quiet zone, modes and local storage untouched. -->
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var call=$('tab-call');if(!call)return;
+/* --- build Core decision hero from existing nodes (moved, not copied) --- */
+var hero=document.createElement('section');hero.id='coreHero';hero.setAttribute('aria-label','Decision');
+hero.innerHTML='<div class="herotop"><div class="mut" id="heroWindowSlot"></div><span class="mut">PAPER ONLY · NO ORDERS</span></div>'
+ +'<div class="herogrid"><div id="heroOrbSlot"></div><div id="heroSideSlot"></div></div>'
+ +'<div id="decisionStrip" role="status" aria-label="Decision summary">'
+ +'<div class="dcell"><div class="dk">Decision</div><div class="dv" id="dsDecision">—</div><div class="dn" id="dsDecisionNote">waiting for feed</div></div>'
+ +'<div class="dcell"><div class="dk">Ask / Max</div><div class="dv" id="dsAskMax">—</div><div class="dn" id="dsAskNote">never guessed</div></div>'
+ +'<div class="dcell"><div class="dk">Flip risk</div><div class="dv" id="dsFlip">—</div><div class="dn" id="dsFlipNote">chance other side settles</div></div>'
+ +'<div class="dcell"><div class="dk">Server record · $5</div><div class="dv" id="dsRecord">loading…</div><div class="dn" id="dsBook">$5 book loading…</div></div>'
+ +'</div><div id="heroTilesSlot"></div><div id="deckSlot"></div>';
+call.insertBefore(hero,call.firstChild);
+$('heroWindowSlot').appendChild($('windowlabel'));
+$('heroOrbSlot').appendChild($('orbhero'));
+var side=$('heroSideSlot');
+['checkdots','state','statereason','forecast','cones'].forEach(function(id){side.appendChild($(id))});
+var tiles=document.querySelector('#tab-call .landgrid .hero .grid2');
+if(tiles){tiles.classList.add('tiles4');$('heroTilesSlot').appendChild(tiles)}
+/* --- pill deck: existing pills/details moved once; Core <-> Radar --- */
+var deck=document.createElement('div');deck.id='pillDeck';
+deck.innerHTML='<div class="pillrail" role="group" aria-label="Radar pills"></div><div class="pilldetails"></div>';
+$('deckSlot').appendChild(deck);
+var rail=deck.querySelector('.pillrail'),details=deck.querySelector('.pilldetails');
+var THEMED={
+ flippill:['Glitch','Flip Radar · shadow'],
+ settlepill:['Source Code','Settlement Lens · shadow'],
+ weatherpill:['Timeline Rain','Weather Ensemble · shadow'],
+ nextpill:['Next Simulation','Next Window · shadow'],
+ datapill:['Signal Stream','Data Feeds · shadow']};
+['rugpill','newspill','flippill','settlepill','weatherpill','nextpill','datapill'].forEach(function(id){
+ rail.appendChild($(id));details.appendChild($(id.replace('pill','detail')))});
+/* Red Pill Entry · Scalp Radar: mirrors the Next Window scalp guard */
+var scalpBtn=document.createElement('button');scalpBtn.id='scalppill';scalpBtn.type='button';
+scalpBtn.setAttribute('aria-expanded','false');scalpBtn.setAttribute('aria-controls','scalpdetail');
+var scalpDetail=document.createElement('div');scalpDetail.id='scalpdetail';scalpDetail.className='small';scalpDetail.style.display='none';
+/* Safe House · Quiet Zone: hosts the existing Quiet zone card */
+var safeBtn=document.createElement('button');safeBtn.id='safepill';safeBtn.type='button';
+safeBtn.setAttribute('aria-expanded','false');safeBtn.setAttribute('aria-controls','safedetail');
+var safeDetail=document.createElement('div');safeDetail.id='safedetail';safeDetail.style.display='none';
+safeDetail.appendChild($('qzcard'));
+rail.appendChild(scalpBtn);rail.appendChild(safeBtn);
+details.appendChild(scalpDetail);details.appendChild(safeDetail);
+details.appendChild($('deepcheck'));
+function toggle(btn,det){btn.onclick=function(){var open=det.style.display!=='block';
+ det.style.display=open?'block':'none';btn.setAttribute('aria-expanded',String(open))}}
+toggle(scalpBtn,scalpDetail);toggle(safeBtn,safeDetail);
+/* themed labels: render() rewrites pill text; remap prefix, keep status */
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function themePill(id){
+ var b=$(id),m=THEMED[id];if(!b||!m)return;
+ var raw=b.textContent;
+ if(b.dataset.shellRaw===raw&&b.querySelector('.pt'))return;
+ var status=raw.replace(/^[^:—]*[:—]\s*/,'').replace(/\s*▾\s*$/,'');
+ b.dataset.shellRaw=raw;
+ b.innerHTML='<span class="pt">'+m[0]+'</span><span class="ps">'+m[1]+'</span><span class="pv">'+esc(status)+'</span>';
+}
+Object.keys(THEMED).forEach(function(id){
+ themePill(id);
+ new MutationObserver(function(){themePill(id)}).observe($(id),{childList:true,characterData:true,subtree:true});
+});
+/* --- decision strip mirrors existing DOM only --- */
+function cardVals(id){var out={};var el=$(id);if(!el)return out;
+ el.querySelectorAll(':scope > div').forEach(function(r){
+  var k=r.querySelector('span'),v=r.querySelector('b');
+  if(k&&v)out[k.textContent.trim()]=v.textContent.trim()});return out}
+function paint(){
+ var paper=($('papercall').textContent||'').trim();
+ var sideTxt=($('orbside').textContent||'');
+ var side=/DOWN/.test(sideTxt)?'DOWN':/UP/.test(sideTxt)?'UP':null;
+ var card=side?cardVals(side==='UP'?'upcard':'downcard'):{};
+ var ask=parseFloat(card.Ask),max=parseFloat(card['Max pay']);
+ var hasAsk=isFinite(ask)&&isFinite(max);
+ $('dsAskMax').textContent=hasAsk?ask.toFixed(1)+'¢ / '+max.toFixed(1)+'¢':'— / —';
+ $('dsAskNote').textContent=hasAsk?(side+' ask vs max pay'):'ask unavailable — never guessed';
+ var dec=$('dsDecision'),note=$('dsDecisionNote');
+ if(/^PAPER/.test(paper)&&hasAsk&&ask<=max){dec.textContent='PAPER TRADE';dec.className='dv paper';
+  note.textContent=paper+' · ask within max · hypothetical'}
+ else{dec.textContent='NO TRADE';dec.className='dv no';
+  note.textContent=/^PAPER/.test(paper)?(hasAsk?'ask above max — bad price':'ask unavailable — no price, no trade')
+   :paper==='OBSERVING'?'quiet zone — observing':paper==='SIT OUT'?'patient mode — sitting out':'waiting — no call yet'}
+ var flip=($('fliplabel').textContent||'—').trim();
+ $('dsFlip').textContent=flip;
+ $('dsFlipNote').textContent=($('flipnote').textContent||'chance other side settles');
+ var head=($('serverhead').textContent||'').trim(),sub=($('serversub').textContent||'');
+ $('dsRecord').textContent=head&&!/Loading/.test(head)?head:'loading…';
+ var book=sub.match(/\$5 book [^·]+/);
+ $('dsBook').textContent=book?book[0].trim()+' · canonical':'$5 book loading… · canonical';
+ /* scalp mirror from Next Window detail/pill text */
+ var nd=($('nextdetail').textContent||''),np=($('nextpill').dataset.shellRaw||$('nextpill').textContent||'');
+ var scalpLine=(nd.match(/Opening scalp \(paper\):[^·]+(?:·[^·]+)?/)||[])[0];
+ var scalpStatus=scalpLine?scalpLine.replace('Opening scalp (paper): ','')
+  :/collecting/i.test(np)?'collecting · activates minute 12':'collecting…';
+ scalpBtn.innerHTML='<span class="pt">Red Pill Entry</span><span class="ps">Scalp Radar · shadow</span><span class="pv">'+esc(scalpStatus)+'</span>';
+ scalpBtn.setAttribute('aria-label','Red Pill Entry, Scalp Radar shadow. '+scalpStatus+'. Tap for details.');
+ scalpDetail.innerHTML='<div><b>Opening scalp guard (paper, shadow)</b> — '+esc(scalpLine||'Collecting: the scalp read activates with Next Simulation at minute 12. No scalp side is guessed before then.')
+  +'</div><div style="margin-top:6px">Mirrored from Next Simulation · Next Window Radar. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Full factors are in the Next Simulation detail.</div>';
+ var qzAmt=($('qzAmount').textContent||'$40'),qzOn=$('qzToggle').getAttribute('aria-pressed')==='true';
+ var qzStatus=($('qzStatus').textContent||'');
+ safeBtn.innerHTML='<span class="pt">Safe House</span><span class="ps">Quiet Zone · '+(qzOn?'on':'off')+'</span><span class="pv">within '+esc(qzAmt)+' of target · '+esc(qzStatus)+'</span>';
+ safeBtn.setAttribute('aria-label','Safe House, Quiet Zone '+(qzOn?'on':'off')+', within '+qzAmt+' of the target. Tap for settings.');
+}
+paint();setInterval(function(){if(!document.hidden)paint()},400);
+/* --- Menu navigation mapping: deck lives on Core, moves to Radar --- */
+document.querySelectorAll('[data-tab]').forEach(function(b){
+ b.addEventListener('click',function(){
+  if(b.dataset.tab==='radar')$('radarSlot').appendChild(deck);
+  else if(b.dataset.tab==='call')$('deckSlot').appendChild(deck);
+  window.scrollTo(0,0);
+ });
+});
 })();
 </script>
 </body>
