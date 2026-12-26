@@ -123,6 +123,11 @@ details .inner{padding:0 16px 16px}
 #settlepill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #settlepill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
 #settledetail{display:none;margin-top:10px;text-align:left}
+#weatherpill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#weatherpill.watch{background:#fde68a;color:#451a03;border-color:#f59e0b}
+#weatherpill.high{background:#fdba74;color:#431407;border-color:#ea580c}
+#weatherpill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
+#weatherdetail{display:none;margin-top:10px;text-align:left}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
@@ -247,6 +252,8 @@ body.sheetopen{overflow:hidden}
   <div id="flipdetail" class="small"></div>
   <button id="settlepill" aria-expanded="false" aria-controls="settledetail">🎯 Settlement Lens (shadow) — collecting…</button>
   <div id="settledetail" class="small"></div>
+  <button id="weatherpill" aria-expanded="false" aria-controls="weatherdetail">🌦️ Weather Ensemble (shadow) — collecting…</button>
+  <div id="weatherdetail" class="small"></div>
  </div>
 
  <div class="card">
@@ -376,6 +383,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
   <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, news shadow, and the Settlement Lens. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
   <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
+  <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), deterministic ensemble settlement paths across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -445,7 +453,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
- news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},
+ news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},weatherAnnounced:{},weatherCache:null,
  venues:{},lensPrints:{key:null,prints:{}},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 /* ---- Quiet zone (display only): Early + Live view. While BTC hovers
@@ -965,6 +973,245 @@ function flipRadarEvidence(){
     +' (n='+lens.length+')'+(lensBuckets?' · lens calibration '+lensBuckets:''):' · 🎯 Settlement Lens collecting')
   +' · graded vs official settlement where feed carries window ('+officialN+' official), else labeled device estimate';
 }
+/* ---- Weather Ensemble SHADOW: weather-style forecasting ----
+   Nowcasting + data assimilation + deterministic ensemble settlement
+   paths + analogs + bias correction + regime models + uncertainty
+   cones + verification + model weighting. Shadow only: never moves
+   live %, forecast, state, PAPER call, or canonical server record.
+   Unavailable inputs labeled, never invented. */
+/* WEATHER-CALC-START (pure given inputs; stub-tested) */
+function weatherHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function weatherRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function weatherQuantile(sorted,q){if(!sorted.length)return null;const i=clamp(q,0,1)*(sorted.length-1),lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo)}
+function weatherLogit(p){p=clamp(p,.005,.995);return Math.log(p/(1-p))}
+function weatherSigmoid(x){return 1/(1+Math.exp(-x))}
+function weatherRegime(a){
+ const liq=a.news&&a.news.liq;
+ if(a.newsShadow&&a.newsShadow.score>=65)return'news';
+ if(liq&&!liq.stale&&liq.total>=1000000&&liq.imbalance!=null&&liq.imbalance>=.5)return'liquidation';
+ if(a.sig>=.0018&&a.er!=null&&a.er>=.35)return'breakout';
+ if(a.er!=null&&a.er<.18)return'chop';
+ if(a.newsShadow&&a.newsShadow.score>=45)return'news';
+ return'trend'}
+function weatherScenarioWeights(priors,graded){
+ /* Model weighting: recent scenario Brier earns vote; prior shrinks. */
+ const scores={};
+ for(const name of Object.keys(priors)){
+  const rows=(graded||[]).filter(x=>x.scenarios&&x.scenarios[name]!=null&&x.settledUp!=null).slice(-80);
+  if(rows.length<5){scores[name]={n:rows.length,brier:null,factor:1};continue}
+  const brier=rows.reduce((sum,x)=>sum+Math.pow(x.scenarios[name]/100-(x.settledUp?1:0),2),0)/rows.length;
+  scores[name]={n:rows.length,brier,factor:clamp(Math.exp((.25-brier)*3),.55,1.8)}}
+ let total=0;const weights={};
+ for(const name of Object.keys(priors)){weights[name]=priors[name]*scores[name].factor;total+=weights[name]}
+ for(const name of Object.keys(weights))weights[name]/=total;
+ return{weights,scores}}
+function weatherAnalog(a){
+ const rows=[];
+ for(const x of a.history||[]){if(!x||!x.settled||x.conf==null)continue;
+  const side=x.side||(x.conf>=50?'UP':'DOWN');
+  rows.push({source:x.source||'archive',settled:x.settled,conf:+x.conf,
+   z:x.z!=null?+x.z:(side==='UP'?1:-1)*clamp((+x.conf-50)/22,-2,2),
+   regime:x.regime||null,minute:x.minute!=null?+x.minute:1})}
+ for(const x of a.serverRecent||[]){if(!x||!x.settled||x.confidence_pct==null)continue;
+  const side=x.call||'UP';
+  rows.push({source:'server',settled:x.settled,conf:+x.confidence_pct,
+   z:(side==='UP'?1:-1)*clamp((+x.confidence_pct-50)/22,-2,2),regime:null,minute:1})}
+ const minute=15-a.mins;
+ const scored=rows.map(x=>{
+  let d=Math.abs(x.z-a.z)*1.4+Math.abs(x.conf-a.conf)/28+Math.abs(x.minute-minute)/9;
+  if(x.regime)d+=x.regime===a.regime?0:.55;
+  return{...x,d,weight:1/(.35+d)}}).sort((x,y)=>x.d-y.d).slice(0,24);
+ const wsum=scored.reduce((s,x)=>s+x.weight,0);
+ const pUp=wsum?scored.reduce((s,x)=>s+x.weight*(x.settled==='UP'?1:0),0)/wsum:null;
+ return{n:scored.length,pool:rows.length,pUp:pUp==null?null:pUp*100,
+  up:scored.filter(x=>x.settled==='UP').length,
+  sources:[...new Set(scored.map(x=>x.source))],
+  nearest:scored.length?scored[0].d:null}}
+function weatherBias(a){
+ const minute=15-a.mins,bucket=minute<3?'1-3':minute<7?'3-7':minute<11?'7-11':'11+';
+ const confBucket=a.conf<60?'50-60':a.conf<70?'60-70':a.conf<80?'70-80':'80+';
+ const all=(a.gradedSnaps||[]).filter(x=>x.pUpCorrected!=null&&x.settledUp!=null);
+ const pick=rows=>rows.length>=8?rows:null;
+ const rows=pick(all.filter(x=>x.regime===a.regime&&x.minuteBucket===bucket))
+  ||pick(all.filter(x=>x.regime===a.regime))
+  ||pick(all.filter(x=>x.minuteBucket===bucket&&x.confBucket===confBucket))
+  ||pick(all)||[];
+ if(rows.length<8)return{correction:0,n:rows.length,bucket,confBucket,label:'collecting — no bias correction yet'};
+ const actual=(rows.filter(x=>x.settledUp).length+1)/(rows.length+2);
+ const residual=weatherLogit(actual)-rows.reduce((s,x)=>s+weatherLogit(x.pUpCorrected/100),0)/rows.length;
+ const correction=clamp(residual*(rows.length/(rows.length+24)),-.35,.35);
+ return{correction,n:rows.length,bucket,confBucket,
+  label:rows.length+' graded snapshots · logit '+(correction>=0?'+':'')+correction.toFixed(2)+' (capped, shrunk)'}}
+function weatherCalc(a){
+ /* a: live read + candles/tape/news/settlement/flip + history inputs */
+ const closes=a.closes||[],spot=a.spot;
+ const velAt=n=>closes.length>n?(spot-closes[closes.length-1-n])/n:null;
+ const vel1=velAt(1),vel3=velAt(3),vel5=velAt(5);
+ const accel=(vel1!=null&&vel3!=null)?vel1-vel3:null;
+ const flow=a.tape?clamp((a.tape.buy-.5)*2.4,-1,1):null;
+ const nowcast={vel1,vel3,vel5,accel,flow,
+  score:clamp(((vel3||0)*Math.max(a.mins,1)/Math.max(a.spread,1))*.55+(flow||0)*.3+clamp((accel||0)*6/Math.max(a.spread,1),-1,1)*.15,-1,1),
+  label:(vel3==null?'velocity collecting':(vel3>=0?'+':'−')+'$'+Math.abs(vel3).toFixed(1)+'/min 3m')
+   +(flow==null?' · flow unavailable':' · '+Math.round(a.tape.buy*100)+'% buyers')
+   +(accel==null?'':' · accel '+(accel>=0?'+':'−')+'$'+Math.abs(accel).toFixed(1)+'/min²')};
+ const sl=a.settlement||{};
+ const composite=sl.composite!=null?sl.composite:spot;
+ const assimilation={composite,basis:composite-spot,fresh:sl.freshCount||0,
+  divergence:sl.divergence!=null?sl.divergence:null,spread:sl.medSpread!=null?sl.medSpread:null,
+  quality:(sl.freshCount>=4&&sl.divergence!=null&&sl.divergence<25)?'strong'
+   :(sl.freshCount>=2)?'usable':'thin — labeled, wider cone',
+  label:(sl.compositeSrc||'spot fallback')+' · basis '+sgn$(composite-spot)
+   +' · '+(sl.freshCount||0)+'/7 venues fresh'};
+ const regime=weatherRegime(a);
+ const liq=a.news&&a.news.liq;
+ const liqDir=(liq&&!liq.stale&&liq.total>0)?clamp((liq.short-liq.long)/liq.total,-1,1):0;
+ const trendDrift=(vel3!=null?vel3:0)*.72+(flow||0)*a.spread/Math.max(a.mins,1)*.18;
+ const priors={trend:.22,'mean-reversion':.16,breakout:.14,'flow-shock':.14,
+  liquidation:.10,chop:.14,'settlement-average':.10};
+ if(regime==='chop'){priors.chop+=.08;priors.trend-=.04;priors.breakout-=.04}
+ if(regime==='breakout'){priors.breakout+=.10;priors.chop-=.05;priors['mean-reversion']-=.05}
+ if(regime==='liquidation'){priors.liquidation+=.12;priors.chop-=.06;priors.trend-=.06}
+ if(regime==='news'){priors.breakout+=.05;priors['flow-shock']+=.05;priors.chop-=.05;priors.trend-=.05}
+ const weighted=weatherScenarioWeights(priors,a.gradedSnaps);
+ const scenarioDefs={
+  trend:{drift:trendDrift,vol:1,jump:.004},
+  'mean-reversion':{drift:-a.dist/Math.max(a.mins,1)*.62,vol:.82,jump:.002},
+  breakout:{drift:(vel1!=null?vel1:trendDrift)*1.25,vol:1.65,jump:.018},
+  'flow-shock':{drift:(flow||0)*a.spread/Math.max(a.mins,1)*.85+(vel1||0)*.35,vol:1.25,jump:.010},
+  liquidation:{drift:liqDir*a.spread/Math.max(a.mins,1)*.9,vol:1.45,jump:.025},
+  chop:{drift:-a.dist/Math.max(a.mins,1)*.38,vol:.62,jump:.001},
+  'settlement-average':{drift:((sl.forecastAvg!=null?sl.forecastAvg:a.median)-composite)/Math.max(a.mins,1),vol:.9,jump:.003}};
+ const totalPaths=840,alloc={};let assigned=0;
+ const remainders=[];
+ for(const name of Object.keys(priors)){const exact=weighted.weights[name]*totalPaths;
+  alloc[name]=Math.floor(exact);assigned+=alloc[name];remainders.push([exact-alloc[name],name])}
+ remainders.sort((x,y)=>y[0]-x[0]);
+ for(let i=0;assigned<totalPaths;i=(i+1)%remainders.length){alloc[remainders[i][1]]++;assigned++}
+ const dt=.25,steps=Math.max(1,Math.ceil(a.mins/dt));
+ const sigmaUsd=Math.max(1,spot*a.sig);
+ const allEnd=[],allSettle=[],scenarios={};
+ for(const name of Object.keys(priors)){
+  const def=scenarioDefs[name],rng=weatherRng(weatherHash(a.w.key+':'+name));
+  const n=alloc[name];let up=0;const ends=[],settles=[];
+  for(let i=0;i<n;i++){
+   const mirror=i%2===1;let price=composite,finalSum=0,finalWeight=0;
+   /* antithetic pairs: odd path mirrors prior shocks via reseeded stream */
+   const pathRng=mirror?weatherRng(weatherHash(a.w.key+':'+name+':'+(i-1))):rng;
+   for(let step=0;step<steps;step++){
+    const t=step*dt,remain=a.mins-t;
+    const u1=Math.max(pathRng(),1e-9),u2=pathRng();
+    let shock=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+    if(mirror)shock=-shock;
+    let jump=0;const ju=pathRng();
+    if(ju<def.jump*dt*4)jump=(pathRng()<.5?-1:1)*sigmaUsd*(1.2+pathRng()*1.8)*(mirror?-1:1);
+    const drift=def.drift*Math.exp(-t/4.5);
+    price+=drift*dt+shock*sigmaUsd*def.vol*Math.sqrt(dt)+jump;
+    if(remain<=1){finalSum+=price*dt;finalWeight+=dt}}
+   const end=price;
+   let settleAvg;
+   if(a.mins<=1&&sl.locked!=null){
+    const unknown=60-sl.locked,lockedSum=(sl.lockedAvg||composite)*sl.locked;
+    const remainingAvg=finalWeight?finalSum/finalWeight:end;
+    settleAvg=(lockedSum+unknown*remainingAvg)/60;
+   }else settleAvg=finalWeight?finalSum/finalWeight:end;
+   ends.push(end);settles.push(settleAvg);allEnd.push(end);allSettle.push(settleAvg);
+   if(settleAvg>=a.target)up++}
+  scenarios[name]={paths:n,weight:weighted.weights[name]*100,
+   pUp:n?up/n*100:null,brier:weighted.scores[name].brier,scoreN:weighted.scores[name].n,
+   medianEnd:weatherQuantile([...ends].sort((x,y)=>x-y),.5)}}
+ allEnd.sort((x,y)=>x-y);allSettle.sort((x,y)=>x-y);
+ const rawPUp=clamp(allSettle.filter(v=>v>=a.target).length/Math.max(1,allSettle.length)*100,.5,99.5);
+ const analog=weatherAnalog({...a,regime});
+ const analogWeight=analog.pUp!=null&&analog.n>=5?Math.min(.25,analog.n/(analog.n+40)):0;
+ const blendedPUp=clamp(rawPUp*(1-analogWeight)+(analog.pUp||rawPUp)*analogWeight,.5,99.5);
+ const bias=weatherBias({...a,regime});
+ const pUp=clamp(weatherSigmoid(weatherLogit(blendedPUp/100)+bias.correction)*100,.5,99.5);
+ const cone50=[weatherQuantile(allSettle,.25),weatherQuantile(allSettle,.75)];
+ const cone80=[weatherQuantile(allSettle,.10),weatherQuantile(allSettle,.90)];
+ const endCone50=[weatherQuantile(allEnd,.25),weatherQuantile(allEnd,.75)];
+ const endCone80=[weatherQuantile(allEnd,.10),weatherQuantile(allEnd,.90)];
+ const spread80=cone80[1]-cone80[0];
+ const uncertainty=spread80>Math.max(160,a.spread*1.7)?'wide — confidence capped by spread'
+  :spread80>Math.max(90,a.spread*1.15)?'moderate':'narrow';
+ const weatherFlip=a.side==='UP'?100-pUp:pUp;
+ const integratedFlip=Math.max(weatherFlip,a.flipRadar?a.flipRadar.pSettle:0,sl.pFlip||0);
+ const level=integratedFlip>=55?'Severe':integratedFlip>=40?'High':integratedFlip>=25?'Watch':'Low';
+ return{regime,nowcast,assimilation,scenarios,totalPaths,rawPUp,blendedPUp,pUp,
+  analog,analogWeight,bias,cone50,cone80,endCone50,endCone80,spread80,uncertainty,
+  medianSettle:weatherQuantile(allSettle,.5),medianEnd:weatherQuantile(allEnd,.5),
+  weatherFlip,integratedFlip,level,
+  side:pUp>=50?'UP':'DOWN',conf:Math.max(pUp,100-pUp)}}
+/* WEATHER-CALC-END */
+function loadWeather(){return store.get('orbWeatherV1',{windows:{},graded:[]})}
+function weatherHistoryInputs(){
+ const rec=loadRecord(),wx=loadWeather();
+ const history=(rec.graded||[]).filter(x=>x.settled).map(x=>({source:x.source==='space-import'?'space-import':'archive',
+  settled:x.settled,conf:x.conf,regime:x.regime||null,minute:1}));
+ const gradedSnaps=[];
+ for(const w of wx.graded||[])for(const m of Object.keys(w.snaps||{})){
+  const sn=w.snaps[m];if(sn.settledUp!=null)gradedSnaps.push(sn)}
+ const serverRecent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ return{history,gradedSnaps,serverRecent}}
+function weatherTick(c,now){if(!c.ready||!c.weather)return;
+ const wx=loadWeather();let changed=false;const k=c.w.key,elapsed=15-c.mins;
+ if(!wx.windows[k]){wx.windows[k]={key:k,start:c.w.start,label:c.w.label,target:c.target,snaps:{}};changed=true}
+ const win=wx.windows[k];
+ for(const m of[1,3,5,7,11]){if(elapsed>=m&&!win.snaps[m]){
+  const minuteBucket=m<3?'1-3':m<7?'3-7':m<11?'7-11':'11+';
+  const confBucket=c.conf<60?'50-60':c.conf<70?'60-70':c.conf<80?'70-80':'80+';
+  const scenarios={};for(const name of Object.keys(c.weather.scenarios))
+   scenarios[name]=+c.weather.scenarios[name].pUp.toFixed(1);
+  win.snaps[m]={t:now,minute:m,minuteBucket,confBucket,regime:c.weather.regime,
+   side:c.side,conf:+c.conf.toFixed(1),pUpRaw:+c.weather.rawPUp.toFixed(1),
+   pUpBlended:+c.weather.blendedPUp.toFixed(1),pUpCorrected:+c.weather.pUp.toFixed(1),
+   analogPUp:c.weather.analog.pUp==null?null:+c.weather.analog.pUp.toFixed(1),
+   analogN:c.weather.analog.n,bias:+c.weather.bias.correction.toFixed(3),
+   cone80:c.weather.cone80.map(v=>+v.toFixed(2)),spread80:+c.weather.spread80.toFixed(2),
+   scenarios};changed=true}}
+ const rec=loadRecord(),official={};
+ const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ for(const rc of recent){if(!rc.settled)continue;
+  const t=rc.window_open_et?Date.parse(rc.window_open_et):NaN;
+  if(isFinite(t))official[String(t)]=rc.settled}
+ for(const key of Object.keys(wx.windows)){const w2=wx.windows[key];
+  if(+key+900000>now)continue;
+  if(w2.graded&&w2.official)continue;
+  const settled=official[key]||((rec.windows[key]&&rec.windows[key].graded)?rec.windows[key].settled:null);
+  if(!settled)continue;
+  const isOfficial=!!official[key];
+  if(w2.graded&&!isOfficial)continue;
+  const wasGraded=w2.graded;
+  w2.graded=true;w2.official=isOfficial;w2.settled=settled;
+  w2.gradeSource=isOfficial?'official settlement (server record feed)':'device archive settled side (estimate)';
+  for(const m of Object.keys(w2.snaps))w2.snaps[m].settledUp=settled==='UP';
+  if(!wasGraded)wx.graded.push(w2);
+  else{const gi=wx.graded.findIndex(g=>g.key===key);if(gi>=0)wx.graded[gi]=w2}
+  changed=true}
+ const keys=Object.keys(wx.windows).sort();
+ if(keys.length>240){for(const key of keys.slice(0,keys.length-240))
+  if(wx.windows[key].graded)delete wx.windows[key];changed=true}
+ if(wx.graded.length>240)wx.graded=wx.graded.slice(-240);
+ if(changed){store.set('orbWeatherV1',wx);S.weatherCache=null}
+ return wx}
+function weatherEvidence(){
+ const wx=loadWeather(),snaps=[];
+ for(const w of wx.graded||[])for(const m of Object.keys(w.snaps||{}))snaps.push(w.snaps[m]);
+ const graded=snaps.filter(x=>x.settledUp!=null);
+ if(!graded.length)return'collecting — ensemble snapshots log locally, grade after close';
+ const brier=(rows,f)=>rows.length?rows.reduce((s,x)=>s+Math.pow(f(x)/100-(x.settledUp?1:0),2),0)/rows.length:null;
+ const group=(key)=>{const out={};for(const x of graded){const k=x[key]||'—';(out[k]=out[k]||[]).push(x)}
+  return Object.keys(out).sort().map(k=>k+' Brier '+brier(out[k],x=>x.pUpCorrected).toFixed(3)+' n='+out[k].length).join(' · ')};
+ const calib=[[0,40],[40,50],[50,60],[60,70],[70,80],[80,101]].map(([lo,hi])=>{
+  const rows=graded.filter(x=>x.pUpCorrected>=lo&&x.pUpCorrected<hi);
+  return rows.length?lo+'–'+Math.min(hi,100)+'% UP: '+rows.filter(x=>x.settledUp).length+'/'+rows.length:null
+ }).filter(Boolean).join(' · ');
+ const officialN=(wx.graded||[]).filter(w=>w.official).length;
+ return graded.length+' graded snapshots · Brier raw '+brier(graded,x=>x.pUpRaw).toFixed(3)
+  +' → corrected '+brier(graded,x=>x.pUpCorrected).toFixed(3)
+  +' · by minute '+group('minuteBucket')+' · by regime '+group('regime')
+  +' · by confidence '+group('confBucket')
+  +(calib?' · calibration '+calib:'')
+  +' · graded vs official settlement where feed carries window ('+officialN+' official), else labeled device estimate'}
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
  const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
@@ -1036,7 +1283,15 @@ function compute(now){
  const flipRadar=flipRadarCalc({side,conf,flip,dist,z,spread,mins,spot,target,cs,closes,r,e9,
   tape:S.tape,cb:S.cb,kr:S.kr,depth:S.depth,depthPrev:S.depthPrev,deriv:S.deriv,
   news:S.news,newsShadow,yesAsk,noAsk,settlement});
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,
+ const wxKey=w.key+':'+Math.floor(now/1000)+':'+Math.round(spot)+':'+Math.round(conf*2)+':'+regime+':'+(SERVER_REC?SERVER_REC.generated_at:'');
+ let weather;
+ if(S.weatherCache&&S.weatherCache.key===wxKey)weather=S.weatherCache.value;
+ else{const inputs=weatherHistoryInputs();
+  weather=weatherCalc({now,w,mins,spot,target,dist,z,spread,sig,side,conf,pUp,median,cs,closes,
+   tape:S.tape,depth:S.depth,deriv:S.deriv,news:S.news,newsShadow,settlement,flipRadar,
+   regimeBase:regime,er,rug,...inputs});
+  S.weatherCache={key:wxKey,value:weather}}
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -1190,6 +1445,7 @@ function paintRecord(rec,st){
   ['Archive $5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
   ['Not recorded','windows never opened here and not in the Space import are not counted'],
   ['📡 Flip Radar + 🎯 Settlement Lens shadow evidence',flipRadarEvidence()],
+  ['🌦️ Weather Ensemble shadow evidence',weatherEvidence()],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
@@ -1220,7 +1476,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
   if(c.spot)$('spot').textContent=fmt$(c.spot);
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
- const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);
+ const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
  if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
@@ -1308,6 +1564,33 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   +sl.venues.map(v=>'<div><b>'+v.name+'</b> — '+(v.mid!=null?fmt$(v.mid)+(v.spread!=null?' · spread '+fmt$(v.spread):'')+' · '+Math.round(v.age)+'s old'
     :v.stale?'stale — excluded':'unavailable — excluded, never invented')+'</div>').join('')
   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Feeds Flip Radar as one capped factor. Snapshots grade against official settlement for Brier/calibration evidence.</div>';
+ /* Weather Ensemble shadow pill: weather-style forecast, NOT applied */
+ const wx=c.weather,wp=$('weatherpill');
+ wp.className=wx.level==='Low'?'':wx.level.toLowerCase();
+ wp.textContent='🌦️ Weather Ensemble (shadow): '+wx.level+' · '+wx.regime+' regime · ensemble '
+  +fmtPct(wx.pUp)+' UP ('+wx.totalPaths+' paths) · analog '+(wx.analog.pUp==null?'collecting':fmtPct(wx.analog.pUp)+' UP n='+wx.analog.n)
+  +' · not applied ▾';
+ wp.setAttribute('aria-label','Weather Ensemble shadow '+wx.level+'. '+wx.regime+' regime. Ensemble '+fmtPct(wx.pUp)+' up from '+wx.totalPaths+' simulated settlement paths. Shadow only, not applied to the live call. Tap for details.');
+ $('weatherdetail').innerHTML=
+  '<div><b>Ensemble '+fmtPct(wx.pUp)+' UP</b> · raw paths '+fmtPct(wx.rawPUp)+' UP · analog-blended '+fmtPct(wx.blendedPUp)
+  +' · bias correction '+(wx.bias.correction>=0?'+':'')+wx.bias.correction.toFixed(2)+' logit ('+wx.bias.label+')</div>'
+  +'<div><b>Nowcasting</b> — '+wx.nowcast.label+' · score '+(wx.nowcast.score>=0?'+':'')+wx.nowcast.score.toFixed(2)+'</div>'
+  +'<div><b>Data assimilation</b> — composite '+fmt$(wx.assimilation.composite)+' · '+wx.assimilation.label+' · state '+wx.assimilation.quality+'</div>'
+  +'<div><b>Regime model</b> — '+wx.regime+' · uncertainty '+wx.uncertainty+' · settlement 80% cone '+fmt$(wx.cone80[0])+' – '+fmt$(wx.cone80[1])
+  +' · 50% cone '+fmt$(wx.cone50[0])+' – '+fmt$(wx.cone50[1])+' · median settle avg '+fmt$(wx.medianSettle)+'</div>'
+  +Object.keys(wx.scenarios).map(name=>{const sc=wx.scenarios[name];
+    return '<div><b>'+name+'</b> — '+sc.paths+' paths · weight '+sc.weight.toFixed(1)+'% · '+fmtPct(sc.pUp)+' UP · median end '+fmt$(sc.medianEnd)
+     +(sc.brier!=null?' · recent Brier '+sc.brier.toFixed(3)+' n='+sc.scoreN:' · model weight collecting')+'</div>'}).join('')
+  +'<div><b>Analog forecasting</b> — '+(wx.analog.pUp==null?'collecting recorded windows — not guessed'
+    :fmtPct(wx.analog.pUp)+' UP · '+wx.analog.up+'/'+wx.analog.n+' nearest analogs settled UP · pool '+wx.analog.pool
+     +' · sources '+wx.analog.sources.join(', ')+' · blend weight '+Math.round(wx.analogWeight*100)+'%')+'</div>'
+  +'<div><b>Integrated warning</b> — '+wx.level+' · weather flip '+fmtPct(wx.weatherFlip)
+  +' · Flip Radar settlement '+fmtPct(frd.pSettle)+' · Settlement Lens flip '+fmtPct(sl.pFlip)
+  +' · integrated '+fmtPct(wx.integratedFlip)+'</div>'
+  +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Deterministic seeded paths; snapshots verify Brier/calibration by minute, regime, and confidence.</div>';
+ if((wx.level==='High'||wx.level==='Severe')&&S.weatherAnnounced[c.w.key]!==wx.level){
+  S.weatherAnnounced[c.w.key]=wx.level;
+  announce('Weather Ensemble '+wx.level+': integrated flip '+fmtPct(wx.integratedFlip)+'. Shadow only.')}
  /* gauges */
  const arcLen=408;$('gaugearc').setAttribute('stroke-dasharray',(arcLen*c.conf/100)+' 999');
  const ang=Math.PI*(1-c.conf/100);
@@ -1350,7 +1633,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale'],
   ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)'],
   ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)'],
-  ['🎯 Settlement Lens (shadow)',c.settlement.level+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(c.settlement.pFlip)+(c.settlement.inFinal?' · '+c.settlement.locked+'/60 locked · '+c.settlement.requiredText:'')+' (not applied)']]);
+  ['🎯 Settlement Lens (shadow)',c.settlement.level+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(c.settlement.pFlip)+(c.settlement.inFinal?' · '+c.settlement.locked+'/60 locked · '+c.settlement.requiredText:'')+' (not applied)'],
+  ['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' · ensemble '+fmtPct(c.weather.pUp)+' UP · analog '+(c.weather.analog.pUp==null?'collecting':fmtPct(c.weather.analog.pUp)+' UP n='+c.weather.analog.n)+' · 80% settle cone '+fmt$(c.weather.cone80[0])+' – '+fmt$(c.weather.cone80[1])+' (not applied)']]);
  const warns=[];
  if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
@@ -1361,6 +1645,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if(c.flipRadar.level==='High'||c.flipRadar.level==='Severe')warns.push(['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' flip to '+c.flipRadar.flipSide+' by minute 11'+(c.flipRadar.causes.length?' · '+c.flipRadar.causes.join(', '):'')+' — not applied']);
  if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
  if(c.settlement.level==='High'||c.settlement.level==='Severe')warns.push(['🎯 Settlement Lens (shadow)',c.settlement.level+' · settlement flip '+fmtPct(c.settlement.pFlip)+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' — not applied']);
+ if(c.weather.level==='High'||c.weather.level==='Severe')warns.push(['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' regime · integrated flip '+fmtPct(c.weather.integratedFlip)+' · ensemble '+fmtPct(c.weather.pUp)+' UP — not applied']);
  if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  setRows('warnrows',warns.length?warns:[['✅ Clean window','no refusal reasons right now']]);
@@ -1379,6 +1664,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
   ['📡 Flip Radar feeds',(S.depth?'depth live':'depth unavailable')+' · '+(S.deriv?'funding/OI live':'funding/OI unavailable')+(c.flipRadar.unavailable.length?' · unavailable: '+c.flipRadar.unavailable.join(', '):'')],
   ['🎯 Settlement Lens venues',c.settlement.freshCount+'/7 constituents fresh'+(c.settlement.unavailable.length?' · unavailable/stale: '+c.settlement.unavailable.join(', '):'')+' · BRTI approx., not official'],
+  ['🌦️ Weather Ensemble',c.weather.totalPaths+' deterministic paths · '+c.weather.assimilation.fresh+'/7 venues assimilated · analog pool '+c.weather.analog.pool+' · bias n='+c.weather.bias.n],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -1502,6 +1788,8 @@ $('flippill').onclick=()=>{const d=$('flipdetail');const open=d.style.display!==
  d.style.display=open?'block':'none';$('flippill').setAttribute('aria-expanded',open)};
 $('settlepill').onclick=()=>{const d=$('settledetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('settlepill').setAttribute('aria-expanded',open)};
+$('weatherpill').onclick=()=>{const d=$('weatherdetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('weatherpill').setAttribute('aria-expanded',open)};
 $('newspill').onclick=()=>{const d=$('newsdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('newspill').setAttribute('aria-expanded',open)};
 function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
@@ -1519,7 +1807,7 @@ $('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed',
  $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
-$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar()},null,2)],{type:'application/json'});
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather()},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* share card v2 */
