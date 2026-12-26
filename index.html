@@ -249,6 +249,31 @@ header .sub+.sub{display:none}
  #coreHero .herogrid{grid-template-columns:170px minmax(0,1fr)}
  #coreHero .orbhero{width:170px}
 }
+
+/* ===== Radar gauge + themed mini-gauge pills (display only) ===== */
+#radarGauge{margin:10px 0 4px;border:1px solid var(--line);border-radius:20px;padding:12px;background:linear-gradient(160deg,var(--card2),var(--card) 60%);box-shadow:inset 0 0 0 1px rgba(0,255,65,.06),0 0 24px rgba(var(--glowrgb),.08);text-align:center}
+#radarGauge .rgtop{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}
+#radarGauge .rgtop .rglive{color:var(--acc)}
+#radarGauge svg{width:min(340px,100%);height:auto;display:block;margin:2px auto 0}
+#rgArc{stroke:var(--acc);filter:drop-shadow(0 0 7px rgba(var(--glowrgb),.75));transition:stroke-dasharray .35s ease}
+#radarGauge.down #rgArc{stroke:var(--red);filter:drop-shadow(0 0 7px var(--red))}
+#rgNeedle{transition:transform .35s ease;transform-origin:160px 165px}
+#rgSide{font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:2px}
+#rgPct{font-size:44px;font-weight:900}
+#radarGauge .rgforecast{font-size:24px;font-weight:900;margin-top:-8px}
+#radarGauge .rgmeta{font-size:12px;color:var(--mut);line-height:1.55;overflow-wrap:anywhere}
+#radarGauge .rgflip{font-weight:900;color:var(--ink)}
+.pillrail>button .prow{display:flex;align-items:center;gap:9px;min-width:0}
+.pillrail>button .picon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--acc)}
+.pillrail>button .picon svg{width:26px;height:26px;display:block;overflow:visible}
+.pillrail>button .phead{min-width:0}
+.pillrail>button .pmeter{display:block;height:7px;border-radius:99px;background:color-mix(in srgb,var(--bg) 65%,transparent);border:1px solid var(--line);overflow:hidden;margin-top:7px}
+.pillrail>button .pmeter>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--orb-e),var(--acc));box-shadow:0 0 8px rgba(var(--glowrgb),.65);transition:width .35s ease}
+.pillrail>button .pmeter.indet>i{width:100%;opacity:.35;background:repeating-linear-gradient(45deg,var(--acc) 0 6px,transparent 6px 12px)}
+#scalppill .picon{color:var(--red);border-color:var(--red)}
+#tab-radar .pillrail{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+#tab-radar .pillrail>button{flex:none;min-height:104px}
+body.reducemotion #rgArc,body.reducemotion #rgNeedle,.pillrail>button .pmeter>i{transition:none}
 @media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
 </style>
 </head>
@@ -423,6 +448,22 @@ header .sub+.sub{display:none}
 <section class="tab" id="tab-radar" aria-label="Radar">
  <div class="card radarhead"><h2>◉ Radar · shadow deck</h2>
  <p class="small mut" style="margin:0">Same live pills as the Core first screen — one copy, moved here. Shadow only: none of these move the live %, forecast, PAPER call, or canonical server record.</p>
+ <div id="radarGauge" role="status" aria-label="Radar confidence and end-price forecast gauge">
+  <div class="rgtop"><span>◉ Radar gauge</span><span class="rglive" id="rgLive">CONNECTING</span></div>
+  <svg viewBox="0 0 320 190" role="img" aria-label="Confidence gauge">
+   <path d="M30 165 A130 130 0 0 1 290 165" fill="none" style="stroke:var(--line)" stroke-width="26" stroke-linecap="round"/>
+   <path id="rgArc" d="M30 165 A130 130 0 0 1 290 165" fill="none" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 999"/>
+   <line id="rgNeedle" x1="160" y1="165" x2="160" y2="58" style="stroke:var(--ink)" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="160" cy="165" r="12" style="fill:var(--acc)" stroke="#fff" stroke-width="4"/>
+   <text x="160" y="104" text-anchor="middle" fill="currentColor" id="rgSide">READING</text>
+   <text x="160" y="146" text-anchor="middle" fill="currentColor" id="rgPct">—%</text>
+   <text x="28" y="188" font-size="13" fill="currentColor">0</text><text x="282" y="188" font-size="13" fill="currentColor">100</text>
+  </svg>
+  <div class="rgforecast" id="rgForecast">End ≈ —</div>
+  <div class="rgmeta" id="rgCones">50% cone — · 80% cone —</div>
+  <div class="rgmeta"><span class="rgflip" id="rgFlip">Flip risk —</span> · <span id="rgSpotTarget">spot — · target —</span></div>
+  <div class="rgmeta" id="rgState">Waiting for live feed — nothing guessed.</div>
+ </div>
  <div id="radarSlot"></div></div>
 </section>
 
@@ -3648,12 +3689,20 @@ var deck=document.createElement('div');deck.id='pillDeck';
 deck.innerHTML='<div class="pillrail" role="group" aria-label="Radar pills"></div><div class="pilldetails"></div>';
 $('deckSlot').appendChild(deck);
 var rail=deck.querySelector('.pillrail'),details=deck.querySelector('.pilldetails');
+var ICONS={
+ glitch:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="15" cy="16" r="10"/><path d="M15 6l-3 6 5 3-4 5 3 6M4 11h7M21 21h7M3 25h6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ terminal:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="3"/><path d="M8 12l5 4-5 4M16 21h8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ rain:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3v7M16 10l-7 6M16 10l7 6M9 16v5M23 16v5M16 16v6" stroke-linecap="round"/><circle cx="16" cy="3" r="1.6" fill="currentColor"/><path d="M6 25h.01M13 28h.01M20 25h.01M27 28h.01" stroke-width="3" stroke-linecap="round"/></svg>',
+ portal:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 28V13a9 9 0 0 1 18 0v15M11 28V14a5 5 0 0 1 10 0v14" stroke-linecap="round"/><circle cx="18" cy="19" r="1.4" fill="currentColor"/><path d="M4 28h24" stroke-linecap="round"/></svg>',
+ nodes:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 22l6-8 5 5 4-9 5 4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="22" r="2.4"/><circle cx="12" cy="14" r="2.4"/><circle cx="21" cy="10" r="2.4"/><circle cx="26" cy="14" r="2.4"/></svg>',
+ redpill:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g transform="rotate(-35 16 16)"><rect x="4" y="11" width="24" height="10" rx="5"/><path d="M16 11v10M4 16h12" fill="currentColor" fill-opacity=".45"/></g></svg>',
+ shield:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3l10 4v8c0 7-4.5 11.5-10 14C10.5 26.5 6 22 6 15V7z" stroke-linejoin="round"/><path d="M11.5 16l3 3 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
 var THEMED={
- flippill:['Glitch','Flip Radar · shadow'],
- settlepill:['Source Code','Settlement Lens · shadow'],
- weatherpill:['Timeline Rain','Weather Ensemble · shadow'],
- nextpill:['Next Simulation','Next Window · shadow'],
- datapill:['Signal Stream','Data Feeds · shadow']};
+ flippill:['Glitch','Flip Radar · shadow',ICONS.glitch],
+ settlepill:['Source Code','Settlement Lens · shadow',ICONS.terminal],
+ weatherpill:['Timeline Rain','Weather Ensemble · shadow',ICONS.rain],
+ nextpill:['Next Simulation','Next Window · shadow',ICONS.portal],
+ datapill:['Signal Stream','Data Feeds · shadow',ICONS.nodes]};
 ['rugpill','newspill','flippill','settlepill','weatherpill','nextpill','datapill'].forEach(function(id){
  rail.appendChild($(id));details.appendChild($(id.replace('pill','detail')))});
 /* Red Pill Entry · Scalp Radar: mirrors the Next Window scalp guard */
@@ -3673,13 +3722,29 @@ function toggle(btn,det){btn.onclick=function(){var open=det.style.display!=='bl
 toggle(scalpBtn,scalpDetail);toggle(safeBtn,safeDetail);
 /* themed labels: render() rewrites pill text; remap prefix, keep status */
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function pillPct(id,status){
+ var m=null;
+ if(id==='settlepill')m=status.match(/settlement flip\s*([\d.]+)%/i);
+ else if(id==='weatherpill')m=status.match(/ensemble\s*([\d.]+)%/i);
+ else if(id==='datapill'){var cov=status.match(/coverage\s*(\d+)\s*\/\s*(\d+)/i);
+  if(cov&&+cov[2]>0)return Math.max(0,Math.min(100,+cov[1]/+cov[2]*100));}
+ if(!m)m=status.match(/([\d.]+)%/);
+ return m?Math.max(0,Math.min(100,parseFloat(m[1]))):null;
+}
+function pillHtml(icon,title,sub,status,pct){
+ var meter=pct==null?'<span class="pmeter indet" aria-hidden="true"><i></i></span>'
+  :'<span class="pmeter" aria-hidden="true"><i style="width:'+pct.toFixed(1)+'%"></i></span>';
+ return '<span class="prow"><span class="picon" aria-hidden="true">'+icon+'</span>'
+  +'<span class="phead"><span class="pt">'+title+'</span><span class="ps">'+sub+'</span></span></span>'
+  +'<span class="pv">'+esc(status)+'</span>'+meter;
+}
 function themePill(id){
  var b=$(id),m=THEMED[id];if(!b||!m)return;
  var raw=b.textContent;
- if(b.dataset.shellRaw===raw&&b.querySelector('.pt'))return;
+ if(b.querySelector('.pt')&&(b.dataset.shellRaw===raw||raw.indexOf(m[0])===0))return;
  var status=raw.replace(/^[^:—]*[:—]\s*/,'').replace(/\s*▾\s*$/,'');
  b.dataset.shellRaw=raw;
- b.innerHTML='<span class="pt">'+m[0]+'</span><span class="ps">'+m[1]+'</span><span class="pv">'+esc(status)+'</span>';
+ b.innerHTML=pillHtml(m[2],m[0],m[1],status,pillPct(id,status));
 }
 Object.keys(THEMED).forEach(function(id){
  themePill(id);
@@ -3717,14 +3782,33 @@ function paint(){
  var scalpLine=(nd.match(/Opening scalp \(paper\):[^·]+(?:·[^·]+)?/)||[])[0];
  var scalpStatus=scalpLine?scalpLine.replace('Opening scalp (paper): ','')
   :/collecting/i.test(np)?'collecting · activates minute 12':'collecting…';
- scalpBtn.innerHTML='<span class="pt">Red Pill Entry</span><span class="ps">Scalp Radar · shadow</span><span class="pv">'+esc(scalpStatus)+'</span>';
+ scalpBtn.innerHTML=pillHtml(ICONS.redpill,'Red Pill Entry','Scalp Radar · shadow',scalpStatus,pillPct('scalppill',scalpStatus));
  scalpBtn.setAttribute('aria-label','Red Pill Entry, Scalp Radar shadow. '+scalpStatus+'. Tap for details.');
  scalpDetail.innerHTML='<div><b>Opening scalp guard (paper, shadow)</b> — '+esc(scalpLine||'Collecting: the scalp read activates with Next Simulation at minute 12. No scalp side is guessed before then.')
   +'</div><div style="margin-top:6px">Mirrored from Next Simulation · Next Window Radar. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Full factors are in the Next Simulation detail.</div>';
  var qzAmt=($('qzAmount').textContent||'$40'),qzOn=$('qzToggle').getAttribute('aria-pressed')==='true';
  var qzStatus=($('qzStatus').textContent||'');
- safeBtn.innerHTML='<span class="pt">Safe House</span><span class="ps">Quiet Zone · '+(qzOn?'on':'off')+'</span><span class="pv">within '+esc(qzAmt)+' of target · '+esc(qzStatus)+'</span>';
+ safeBtn.innerHTML=pillHtml(ICONS.shield,'Safe House','Quiet Zone · '+(qzOn?'on':'off'),'within '+qzAmt+' of target · '+qzStatus,Math.max(0,Math.min(100,parseFloat(qzAmt.replace(/[^0-9.]/g,''))||0)));
  safeBtn.setAttribute('aria-label','Safe House, Quiet Zone '+(qzOn?'on':'off')+', within '+qzAmt+' of the target. Tap for settings.');
+ /* Radar big gauge mirrors existing DOM only — no recompute */
+ var rg=$('radarGauge');
+ if(rg){
+  var pctTxt=($('orbpct').textContent||'—%').trim();
+  var conf=parseFloat(pctTxt);if(!isFinite(conf))conf=null;
+  var sideTxt2=($('orbside').textContent||'READING').trim();
+  rg.className=/DOWN/.test(sideTxt2)?'down':'';
+  $('rgSide').textContent=sideTxt2||'READING';
+  $('rgPct').textContent=pctTxt;
+  $('rgArc').setAttribute('stroke-dasharray',(conf==null?0:408*Math.max(0,Math.min(100,conf))/100)+' 999');
+  $('rgNeedle').setAttribute('transform','rotate('+((conf==null?50:Math.max(0,Math.min(100,conf)))-50)*1.8+' 160 165)');
+  $('rgForecast').textContent=($('forecast').textContent||'End ≈ —').trim();
+  $('rgCones').textContent=($('cones').textContent||'').trim();
+  $('rgFlip').textContent='Flip risk '+flip;
+  $('rgSpotTarget').textContent='spot '+(($('spot').textContent||'—').trim())+' · target '+(($('target').textContent||'—').trim())+' · distance '+(($('distance').textContent||'—').trim());
+  $('rgState').textContent=(($('state').textContent||'').trim())+' — '+(($('statereason').textContent||'').trim());
+  $('rgLive').textContent=(($('livetext').textContent||'CONNECTING').trim());
+  rg.setAttribute('aria-label','Radar gauge. '+sideTxt2+' '+pctTxt+'. '+($('rgForecast').textContent)+'. Flip risk '+flip+'. Shadow pills below tap to expand; none move the live call or record.');
+ }
 }
 paint();setInterval(function(){if(!document.hidden)paint()},400);
 /* --- Menu navigation mapping: deck lives on Core, moves to Radar --- */
