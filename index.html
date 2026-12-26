@@ -118,6 +118,11 @@ details .inner{padding:0 16px 16px}
 #flippill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #flippill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
 #flipdetail{display:none;margin-top:10px;text-align:left}
+#settlepill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#settlepill.watch{background:#fde68a;color:#451a03;border-color:#f59e0b}
+#settlepill.high{background:#fdba74;color:#431407;border-color:#ea580c}
+#settlepill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
+#settledetail{display:none;margin-top:10px;text-align:left}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
@@ -240,6 +245,8 @@ body.sheetopen{overflow:hidden}
   <div id="newsdetail" class="small"></div>
   <button id="flippill" aria-expanded="false" aria-controls="flipdetail">📡 Flip Radar (shadow) — collecting…</button>
   <div id="flipdetail" class="small"></div>
+  <button id="settlepill" aria-expanded="false" aria-controls="settledetail">🎯 Settlement Lens (shadow) — collecting…</button>
+  <div id="settledetail" class="small"></div>
  </div>
 
  <div class="card">
@@ -367,7 +374,8 @@ body.sheetopen{overflow:hidden}
   <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
   <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
-  <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, and news shadow. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
+  <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, news shadow, and the Settlement Lens. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
+  <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -438,6 +446,7 @@ const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
  news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},
+ venues:{},lensPrints:{key:null,prints:{}},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 /* ---- Quiet zone (display only): Early + Live view. While BTC hovers
    within $X of the exact target, either side, the Orb shows OBSERVING
@@ -457,11 +466,11 @@ function fastRender(){const now=Date.now();if(now-lastFast>=250){lastFast=now;re
 /* ---- feeds: spot websocket + REST, candles, tape, optional market ---- */
 function wsCoinbase(){try{const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');
  ws.onopen=()=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker']}));
- ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='ticker'&&m.price){S.cb=+m.price;acceptSpot(+m.price,'Coinbase live')}}catch(_){}};
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='ticker'&&m.price){S.cb=+m.price;venueTouch('Coinbase',{last:+m.price,bid:parseFloat(m.best_bid),ask:parseFloat(m.best_ask)});acceptSpot(+m.price,'Coinbase live')}}catch(_){}};
  ws.onclose=()=>setTimeout(wsCoinbase,3000);ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){}}
 function wsKraken(){try{const ws=new WebSocket('wss://ws.kraken.com/v2');
  ws.onopen=()=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD']}}));
- ws.onmessage=e=>{try{const m=JSON.parse(e.data);const d=m.data&&m.data[0];if(d&&d.last){S.kr=+d.last;if(Date.now()-S.spotT>1500)acceptSpot(+d.last,'Kraken live')}}catch(_){}};
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);const d=m.data&&m.data[0];if(d&&d.last){S.kr=+d.last;venueTouch('Kraken',{last:+d.last,bid:parseFloat(d.bid),ask:parseFloat(d.ask)});if(Date.now()-S.spotT>1500)acceptSpot(+d.last,'Kraken live')}}catch(_){}};
  ws.onclose=()=>setTimeout(wsKraken,4000);ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){}}
 async function pollSpot(force){try{const r=await Promise.race([
   jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(d=>+d.price),
@@ -486,7 +495,7 @@ async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
  S.mkt=ms[0]||null;if(S.mkt)S.mktT=Date.now();
  }catch(e){if(S.mkt&&new Date(S.mkt.close_time)<=Date.now())S.mkt=null}}
 async function refreshAll(){render();
- await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews(),pollDepth(),pollDeriv()]);render()}
+ await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews(),pollDepth(),pollDeriv(),pollVenues()]);render()}
 
 /* ---- Flip Radar shadow feeds: depth/walls + funding/OI ----
    Public, defensive parsing. Failure = unavailable, never guessed.
@@ -625,6 +634,127 @@ function effRatio(cs,n){const tail=cs.slice(-(n||20));if(tail.length<5)return nu
  let path=0;for(let i=1;i<tail.length;i++)path+=Math.abs(tail[i].c-tail[i-1].c);
  return path>0?Math.abs(tail[tail.length-1].c-tail[0].c)/path:null}
 
+/* ---- Settlement Lens SHADOW: final-60s BRTI-style average ----
+   Kalshi settles KXBTC15M on the simple average of 60 one-second CF
+   Benchmarks BRTI prints in the final minute vs the exact floor_strike
+   target (tie = UP). The Lens forecasts THAT average from a median
+   composite of BRTI constituent venues with public feeds. It is a BRTI
+   approximation, never official BRTI, and shadow only: it never moves
+   the live %, forecast, state, PAPER call, or canonical server record.
+   Unavailable/stale venues are labeled and excluded, never invented. */
+const LENS_VENUES=['Coinbase','Kraken','Gemini','Bitstamp','Crypto.com','Bullish','LMAX Digital'];
+function venueTouch(name,patch){const v=S.venues[name]||(S.venues[name]={name});
+ for(const k of['bid','ask','last','depthBid','depthAsk'])if(patch[k]!=null&&isFinite(patch[k])&&patch[k]>0)v[k]=patch[k];
+ if(v.bid&&v.ask&&v.ask>=v.bid){v.mid=(v.bid+v.ask)/2;v.spread=v.ask-v.bid}
+ else if(v.last){v.mid=v.last;v.spread=null}
+ v.t=Date.now();if(patch.srcT)v.srcT=patch.srcT;v.err=null;return v}
+function venueErr(name){const v=S.venues[name]||(S.venues[name]={name});v.err=Date.now()}
+let venuesBusy=false;
+async function pollVenues(){if(venuesBusy)return;venuesBusy=true;
+ const jobs=[
+  jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker',6000).then(d=>
+   venueTouch('Coinbase',{bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.price),
+    srcT:d.time?Date.parse(d.time):null})).catch(()=>venueErr('Coinbase')),
+  jget('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',6000).then(d=>{
+   const r=Object.values(d.result||{})[0]||{};
+   venueTouch('Kraken',{bid:parseFloat((r.b||[])[0]),ask:parseFloat((r.a||[])[0]),
+    last:parseFloat((r.c||[])[0])})}).catch(()=>venueErr('Kraken')),
+  jget('https://api.gemini.com/v1/pubticker/btcusd',6000).then(d=>
+   venueTouch('Gemini',{bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.last),
+    srcT:d.volume&&d.volume.timestamp?+d.volume.timestamp:null})).catch(()=>venueErr('Gemini')),
+  jget('https://www.bitstamp.net/api/v2/ticker/btcusd/',6000).then(d=>
+   venueTouch('Bitstamp',{bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.last),
+    srcT:d.timestamp?+d.timestamp*1000:null})).catch(()=>venueErr('Bitstamp')),
+  jget('https://api.crypto.com/exchange/v1/public/get-tickers?instrument_name=BTC_USD',6000).then(d=>{
+   const r=((d.result||{}).data||[])[0]||{};
+   venueTouch('Crypto.com',{bid:parseFloat(r.b),ask:parseFloat(r.k),last:parseFloat(r.a),
+    srcT:r.t?+r.t:null})}).catch(()=>venueErr('Crypto.com')),
+  jget('https://api.exchange.bullish.com/aggregator-api/v1/orderbook/BTC-USD',6000).then(d=>{
+   const bids=Array.isArray(d.bids)?d.bids:[],asks=Array.isArray(d.asks)?d.asks:[];
+   const bb=bids[0],ba=asks[0];if(!bb||!ba)throw new Error('empty book');
+   const mid=(parseFloat(bb[0])+parseFloat(ba[0]))/2;let db=0,da=0;
+   for(const r of bids){const px=parseFloat(r[0]),sz=parseFloat(r[1]);
+    if(isFinite(px)&&isFinite(sz)&&mid-px<=75)db+=sz}
+   for(const r of asks){const px=parseFloat(r[0]),sz=parseFloat(r[1]);
+    if(isFinite(px)&&isFinite(sz)&&px-mid<=75)da+=sz}
+   venueTouch('Bullish',{bid:parseFloat(bb[0]),ask:parseFloat(ba[0]),depthBid:db,depthAsk:da,
+    srcT:d.timestamp?+d.timestamp:null})}).catch(()=>venueErr('Bullish'))];
+ await Promise.allSettled(jobs);venuesBusy=false}
+/* LMAX Digital: public data socket, protocol not assumed. Parse only
+   explicit bid/ask fields if they arrive; silence = unavailable. */
+function wsLmax(){try{const ws=new WebSocket('wss://public-data-api.london-digital.lmax.com/v1/web-socket');
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);
+  const bid=parseFloat(m.bid??m.bestBid??(m.bids&&m.bids[0]&&(m.bids[0].price??m.bids[0][0])));
+  const ask=parseFloat(m.ask??m.bestAsk??(m.asks&&m.asks[0]&&(m.asks[0].price??m.asks[0][0])));
+  if(isFinite(bid)&&isFinite(ask)&&bid>0&&ask>=bid)venueTouch('LMAX Digital',{bid,ask});
+ }catch(_){}};
+ ws.onclose=()=>{venueErr('LMAX Digital');setTimeout(wsLmax,15000)};
+ ws.onerror=()=>{try{ws.close()}catch(_){}}}catch(e){venueErr('LMAX Digital')}}
+function medianOf(vals){if(!vals.length)return null;const s=[...vals].sort((a,b)=>a-b);
+ const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+/* SETTLEMENT-LENS-CALC-START (pure given inputs; stub-tested) */
+function settlementCalc(a){
+ /* a:{now,start,end,mins,side,flip,spot,target,median,sig,venues,prints,depth} */
+ const rows=LENS_VENUES.map(name=>{const v=(a.venues||{})[name];
+  const age=v&&v.t?(a.now-v.t)/1000:null;
+  const fresh=!!(v&&v.mid&&age!=null&&age<=20);
+  return{name,mid:fresh?v.mid:null,spread:fresh?v.spread:null,age,
+   stale:!!(v&&v.mid&&!fresh),err:!!(v&&v.err&&!fresh),
+   depthBid:fresh?v.depthBid:null,depthAsk:fresh?v.depthAsk:null}});
+ const fresh=rows.filter(r=>r.mid!=null);
+ const composite=fresh.length?medianOf(fresh.map(r=>r.mid)):a.spot;
+ const compositeSrc=fresh.length>=2?'median of '+fresh.length+' constituent venues (BRTI approx.)'
+  :fresh.length===1?'single venue '+fresh[0].name+' (BRTI approx., thin)'
+  :'spot fallback — constituents unavailable (BRTI approx.)';
+ const divergence=fresh.length>=2?Math.max(...fresh.map(r=>r.mid))-Math.min(...fresh.map(r=>r.mid)):null;
+ const medSpread=medianOf(fresh.map(r=>r.spread).filter(x=>x!=null));
+ let depthBid=null,depthAsk=null;
+ if(a.depth&&a.now-a.depth.t<30000){depthBid=a.depth.bidVol;depthAsk=a.depth.askVol}
+ const bul=rows.find(r=>r.name==='Bullish');
+ if(bul&&bul.depthBid!=null){depthBid=(depthBid||0)+bul.depthBid;depthAsk=(depthAsk||0)+bul.depthAsk}
+ const uncertainty=Math.max(2,divergence!=null?divergence/2:8,medSpread!=null?medSpread:2);
+ const sigmaUsd=Math.max(1,a.spot*a.sig); /* $ per sqrt-minute */
+ const prints=a.prints||{};
+ const lockedVals=Object.keys(prints).map(k=>prints[k]).filter(v=>isFinite(v));
+ const locked=lockedVals.length,lockedSum=lockedVals.reduce((x,y)=>x+y,0);
+ const lockedAvg=locked?lockedSum/locked:null;
+ const inFinal=a.mins<=1;
+ const secLeft=Math.max(0,Math.ceil((a.end-a.now)/1000));
+ const bucket=inFinal?clamp(Math.floor((a.now-(a.end-60000))/1000),0,59):null;
+ const missingPast=inFinal?Math.max(0,bucket-locked):0;
+ const unknown=inFinal?60-locked:null;
+ const requiredAvg=inFinal&&unknown>0?(60*a.target-lockedSum)/unknown:null;
+ let forecastAvg,sdAvg;
+ if(!inFinal){
+  const expectedFinalStart=composite+(a.median-composite)*((a.mins-1)/a.mins);
+  forecastAvg=(expectedFinalStart+a.median)/2;
+  sdAvg=Math.sqrt(sigmaUsd*sigmaUsd*Math.max(a.mins-2/3,1/3)+uncertainty*uncertainty);
+ }else if(unknown>0){
+  const driftPerMin=(a.median-composite)/Math.max(a.mins,.02);
+  const expectedUnknown=composite+driftPerMin*(a.mins/2);
+  forecastAvg=(lockedSum+unknown*expectedUnknown)/60;
+  const varFuture=(unknown/60)*(unknown/60)*(sigmaUsd*sigmaUsd*a.mins/3);
+  const varMissing=(missingPast/60)*(missingPast/60)*uncertainty*uncertainty*4;
+  sdAvg=Math.sqrt(varFuture+varMissing+(uncertainty*unknown/60)*(uncertainty*unknown/60));
+ }else{forecastAvg=lockedAvg;sdAvg=uncertainty/60}
+ sdAvg=Math.max(sdAvg,.25);
+ const pUpSettle=clamp(phi((forecastAvg-a.target)/sdAvg)*100,.5,99.5);
+ const pFlip=clamp(a.side==='UP'?100-pUpSettle:pUpSettle,.5,99.5);
+ const level=pFlip>=55?'Severe':pFlip>=40?'High':pFlip>=25?'Watch':'Low';
+ const unavailable=rows.filter(r=>r.mid==null).map(r=>r.name+(r.stale?' (stale)':''));
+ return{composite,compositeSrc,venues:rows,freshCount:fresh.length,divergence,medSpread,
+  depthBid,depthAsk,uncertainty,forecastAvg,sdAvg,pUpSettle,pFlip,level,inFinal,secLeft,
+  locked,lockedAvg,missingPast,unknown,requiredAvg,
+  requiredText:!inFinal?('final-minute average must finish '+(a.side==='UP'?'below':'at/above')+' '+fmt$(a.target)+' to flip')
+   :unknown<=0?'all 60 prints estimated locked — average decides'
+   :('remaining '+unknown+' prints must average '+(a.side==='UP'?'below ':'at/above ')+fmt$(requiredAvg)+' to flip'),
+  unavailable};
+}
+/* SETTLEMENT-LENS-CALC-END */
+function settlementTick(c,now){if(!c.ready||!c.settlement)return;
+ if(S.lensPrints.key!==c.w.key)S.lensPrints={key:c.w.key,prints:{}};
+ if(c.mins<=1){const bucket=clamp(Math.floor((now-(c.w.end-60000))/1000),0,59);
+  if(S.lensPrints.prints[bucket]==null)S.lensPrints.prints[bucket]=+c.settlement.composite.toFixed(2)}}
 /* ---- Flip Radar SHADOW: early flip probability, before the flip ----
    Anchored on the live flip risk, shifted in logit space by leading
    indicators pointing at the OTHER side. Shadow only: it never moves
@@ -727,6 +857,14 @@ function flipRadarCalc(a){
  const ns=a.newsShadow;
  add('News context (shadow)',clamp(ns.score/100,0,1)*.8,.12,
   ns.level+' '+ns.score+'/100 · risk only, never direction',true);
+ /* 8) Settlement Lens: final-60s average vs target (shadow) */
+ const sl=a.settlement;
+ if(sl)add('Settlement Lens (final-60s avg)',clamp((sl.pFlip-a.flip)/25,-1,1),.30,
+  'forecast avg '+fmt$(sl.forecastAvg)+' vs target '+fmt$(a.target)
+  +' · settlement flip '+fmtPct(sl.pFlip)
+  +(sl.inFinal?' · '+sl.locked+'/60 prints est. locked · '+sl.secLeft+'s left · '+sl.requiredText:'')
+  +' · '+sl.compositeSrc,true);
+ else add('Settlement Lens (final-60s avg)',0,.30,'unavailable — not guessed',false);
  /* combine: logit shift from live flip anchor, capped */
  const base=clamp(a.flip/100,.02,.98);
  const shift=clamp(F.reduce((x,f)=>x+f.pts,0),-1.1,1.1);
@@ -760,20 +898,42 @@ function flipRadarTick(c,now){if(!c.ready||!c.flipRadar)return;
    p11:+c.flipRadar.p11.toFixed(1),pSettle:+c.flipRadar.pSettle.toFixed(1),
    level:c.flipRadar.level,flipSide:c.flipRadar.flipSide,
    ask:c.flipRadar.value?+c.flipRadar.value.ask.toFixed(1):null,
-   causes:c.flipRadar.causes};changed=true}}
- /* grade closed windows from the archive settled side (device estimate,
-    labeled as such) once the archive has graded them */
+   causes:c.flipRadar.causes,
+   settlePFlip:c.settlement?+c.settlement.pFlip.toFixed(1):null,
+   settlePUp:c.settlement?+c.settlement.pUpSettle.toFixed(1):null,
+   settleForecastAvg:c.settlement?+c.settlement.forecastAvg.toFixed(2):null,
+   settleComposite:c.settlement?+c.settlement.composite.toFixed(2):null,
+   settleVenues:c.settlement?c.settlement.freshCount:null,
+   settleLocked:c.settlement?c.settlement.locked:null,
+   settleRequiredAvg:c.settlement&&c.settlement.requiredAvg!=null?+c.settlement.requiredAvg.toFixed(2):null};changed=true}}
+ /* Grade closed windows against OFFICIAL settlement from the canonical
+    server record feed when it carries the window; device archive settled
+    side is a labeled estimate fallback, upgraded to official when the
+    feed lands. Shadow evidence only, never merged into any headline. */
  const rec=loadRecord();
+ const official={};
+ const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ for(const rc of recent){if(!rc.settled)continue;
+  const t=rc.window_open_et?Date.parse(rc.window_open_et):NaN;
+  if(isFinite(t))official[String(t)]=rc.settled}
  for(const key of Object.keys(fr.windows)){const w2=fr.windows[key];
-  if(w2.graded||+key+900000>now)continue;
-  const arch=rec.windows[key];
-  if(arch&&arch.graded&&arch.settled){w2.graded=true;w2.settled=arch.settled;
-   w2.gradeSource='device archive settled side (estimate)';
-   const snap11=w2.snaps[11];
-   for(const m of Object.keys(w2.snaps)){const sn=w2.snaps[m];
-    sn.flipSettled=arch.settled!==sn.side;
-    sn.flipBy11=(+m<11&&snap11)?snap11.side!==sn.side:null}
-   fr.graded.push(w2);changed=true}}
+  if(+key+900000>now)continue;
+  if(w2.graded&&w2.official)continue;
+  const settled=official[key]||((rec.windows[key]&&rec.windows[key].graded)?rec.windows[key].settled:null);
+  if(!settled)continue;
+  const isOfficial=!!official[key];
+  if(w2.graded&&!isOfficial)continue;
+  const wasGraded=w2.graded;
+  w2.graded=true;w2.official=isOfficial;w2.settled=settled;
+  w2.gradeSource=isOfficial?'official settlement (server record feed)'
+   :'device archive settled side (estimate)';
+  const snap11=w2.snaps[11];
+  for(const m of Object.keys(w2.snaps)){const sn=w2.snaps[m];
+   sn.flipSettled=settled!==sn.side;
+   sn.flipBy11=(+m<11&&snap11)?snap11.side!==sn.side:null}
+  if(!wasGraded)fr.graded.push(w2);
+  else{const gi=fr.graded.findIndex(g=>g.key===key);if(gi>=0)fr.graded[gi]=w2}
+  changed=true}
  const keys=Object.keys(fr.windows).sort();
  if(keys.length>240){for(const key of keys.slice(0,keys.length-240))
   if(fr.windows[key].graded)delete fr.windows[key];changed=true}
@@ -792,9 +952,18 @@ function flipRadarEvidence(){
   const b=settle.filter(x=>x.pSettle>=lo&&x.pSettle<hi);
   return b.length?lo+'–'+Math.min(hi,100)+'%: '+b.filter(x=>x.flipSettled).length+'/'+b.length:null
  }).filter(Boolean).join(' · ');
+ const lens=settle.filter(x=>x.settlePFlip!=null);
+ const lensBuckets=[[0,25],[25,40],[40,55],[55,101]].map(([lo,hi])=>{
+  const b=lens.filter(x=>x.settlePFlip>=lo&&x.settlePFlip<hi);
+  return b.length?lo+'–'+Math.min(hi,100)+'%: '+b.filter(x=>x.flipSettled).length+'/'+b.length:null
+ }).filter(Boolean).join(' · ');
+ const officialN=(fr.graded||[]).filter(w=>w.official).length;
  return settle.length+' graded snapshots · Brier settlement '+brier(settle,x=>x.pSettle,x=>x.flipSettled).toFixed(3)
   +(by11.length?' · Brier by-11 '+brier(by11,x=>x.p11,x=>x.flipBy11).toFixed(3)+' (n='+by11.length+')':'')
-  +(buckets?' · calibration '+buckets:'')+' · device estimate grading';
+  +(buckets?' · calibration '+buckets:'')
+  +(lens.length?' · 🎯 Settlement Lens Brier '+brier(lens,x=>x.settlePFlip,x=>x.flipSettled).toFixed(3)
+    +' (n='+lens.length+')'+(lensBuckets?' · lens calibration '+lensBuckets:''):' · 🎯 Settlement Lens collecting')
+  +' · graded vs official settlement where feed carries window ('+officialN+' official), else labeled device estimate';
 }
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
@@ -862,10 +1031,12 @@ function compute(now){
  const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
  const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
  const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
+ const settlement=settlementCalc({now,start:w.start,end:w.end,mins,side,flip,spot,target,median,sig,
+  venues:S.venues,prints:S.lensPrints.key===w.key?S.lensPrints.prints:{},depth:S.depth});
  const flipRadar=flipRadarCalc({side,conf,flip,dist,z,spread,mins,spot,target,cs,closes,r,e9,
   tape:S.tape,cb:S.cb,kr:S.kr,depth:S.depth,depthPrev:S.depthPrev,deriv:S.deriv,
-  news:S.news,newsShadow,yesAsk,noAsk});
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,
+  news:S.news,newsShadow,yesAsk,noAsk,settlement});
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -1018,7 +1189,7 @@ function paintRecord(rec,st){
   ['Archive win %',st.pct==null?'—':fmtPct(st.pct)],['Archive streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
   ['Archive $5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
   ['Not recorded','windows never opened here and not in the Space import are not counted'],
-  ['📡 Flip Radar shadow evidence',flipRadarEvidence()],
+  ['📡 Flip Radar + 🎯 Settlement Lens shadow evidence',flipRadarEvidence()],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
@@ -1049,7 +1220,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
   if(c.spot)$('spot').textContent=fmt$(c.spot);
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
- const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);
+ const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
  if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
@@ -1114,6 +1285,29 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if((frd.level==='High'||frd.level==='Severe')&&S.flipAnnounced[c.w.key]!==frd.level){
   S.flipAnnounced[c.w.key]=frd.level;
   announce('Flip Radar '+frd.level+': '+fmtPct(frd.p11)+' flip to '+frd.flipSide+' by minute 11. Shadow only.')}
+ /* Settlement Lens shadow pill: final-60s average, NOT applied */
+ const sl=c.settlement,sp=$('settlepill');
+ sp.className=sl.level==='Low'?'':sl.level.toLowerCase();
+ sp.textContent='🎯 Settlement Lens (shadow): '+sl.level+' · forecast final-60s avg '+fmt$(sl.forecastAvg)
+  +' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(sl.pFlip)
+  +(sl.inFinal?' · '+sl.locked+'/60 prints est. locked · '+sl.secLeft+'s left':'')
+  +' · not applied ▾';
+ sp.setAttribute('aria-label','Settlement Lens shadow '+sl.level+'. Forecast final 60 second average '+fmt$(sl.forecastAvg)+' versus target '+fmt$(c.target)+'. Settlement flip chance '+fmtPct(sl.pFlip)+'. BRTI approximation, not official. Shadow only, not applied to the live call. Tap for details.');
+ $('settledetail').innerHTML=
+  '<div><b>Final-60s average forecast '+fmt$(sl.forecastAvg)+'</b> vs exact target '+fmt$(c.target)
+  +' · P(settle UP) '+fmtPct(sl.pUpSettle)+' · settlement flip '+c.side+'→'+frd.flipSide+' <b>'+fmtPct(sl.pFlip)+'</b> · '+sl.level+'</div>'
+  +'<div>Composite '+fmt$(sl.composite)+' · '+sl.compositeSrc+' · BRTI approximation, never official BRTI</div>'
+  +(sl.inFinal?'<div>Final minute: <b>'+sl.locked+'/60 prints est. locked</b>'
+    +(sl.lockedAvg!=null?' averaging '+fmt$(sl.lockedAvg):'')
+    +(sl.missingPast?' · '+sl.missingPast+' past prints unobserved (app closed/hidden — counted unknown, never invented)':'')
+    +' · '+sl.secLeft+'s left · '+sl.requiredText+'</div>'
+   :'<div>'+sl.requiredText+' · locked-print tracking starts in the final minute</div>')
+  +'<div>Venue divergence '+(sl.divergence!=null?fmt$(sl.divergence):'—')
+  +' · median spread '+(sl.medSpread!=null?fmt$(sl.medSpread):'—')
+  +' · depth within $75 '+(sl.depthBid!=null?sl.depthBid.toFixed(1)+' bid / '+sl.depthAsk.toFixed(1)+' ask BTC':'unavailable')+'</div>'
+  +sl.venues.map(v=>'<div><b>'+v.name+'</b> — '+(v.mid!=null?fmt$(v.mid)+(v.spread!=null?' · spread '+fmt$(v.spread):'')+' · '+Math.round(v.age)+'s old'
+    :v.stale?'stale — excluded':'unavailable — excluded, never invented')+'</div>').join('')
+  +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Feeds Flip Radar as one capped factor. Snapshots grade against official settlement for Brier/calibration evidence.</div>';
  /* gauges */
  const arcLen=408;$('gaugearc').setAttribute('stroke-dasharray',(arcLen*c.conf/100)+' 999');
  const ang=Math.PI*(1-c.conf/100);
@@ -1155,7 +1349,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Target wicks this window',String(c.wicks)],['Cross-exchange gap',c.xchg==null?'—':'$'+c.xchg.toFixed(2)],
   ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale'],
   ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)'],
-  ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)']]);
+  ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)'],
+  ['🎯 Settlement Lens (shadow)',c.settlement.level+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(c.settlement.pFlip)+(c.settlement.inFinal?' · '+c.settlement.locked+'/60 locked · '+c.settlement.requiredText:'')+' (not applied)']]);
  const warns=[];
  if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
@@ -1165,6 +1360,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if(c.stale)warns.push(['⚠️ Stale feed','waiting for fresh spot']);
  if(c.flipRadar.level==='High'||c.flipRadar.level==='Severe')warns.push(['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' flip to '+c.flipRadar.flipSide+' by minute 11'+(c.flipRadar.causes.length?' · '+c.flipRadar.causes.join(', '):'')+' — not applied']);
  if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
+ if(c.settlement.level==='High'||c.settlement.level==='Severe')warns.push(['🎯 Settlement Lens (shadow)',c.settlement.level+' · settlement flip '+fmtPct(c.settlement.pFlip)+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' — not applied']);
  if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  setRows('warnrows',warns.length?warns:[['✅ Clean window','no refusal reasons right now']]);
@@ -1182,6 +1378,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?'connected · exact Kalshi floor_strike':'not connected — no target, no call'],
   ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
   ['📡 Flip Radar feeds',(S.depth?'depth live':'depth unavailable')+' · '+(S.deriv?'funding/OI live':'funding/OI unavailable')+(c.flipRadar.unavailable.length?' · unavailable: '+c.flipRadar.unavailable.join(', '):'')],
+  ['🎯 Settlement Lens venues',c.settlement.freshCount+'/7 constituents fresh'+(c.settlement.unavailable.length?' · unavailable/stale: '+c.settlement.unavailable.join(', '):'')+' · BRTI approx., not official'],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -1303,6 +1500,8 @@ $('rugpill').onclick=()=>{const d=$('rugdetail');const open=d.style.display!=='b
  d.style.display=open?'block':'none';$('rugpill').setAttribute('aria-expanded',open)};
 $('flippill').onclick=()=>{const d=$('flipdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('flippill').setAttribute('aria-expanded',open)};
+$('settlepill').onclick=()=>{const d=$('settledetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('settlepill').setAttribute('aria-expanded',open)};
 $('newspill').onclick=()=>{const d=$('newsdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('newspill').setAttribute('aria-expanded',open)};
 function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
@@ -1405,8 +1604,8 @@ addEventListener('online',refreshAll);
 addEventListener('resize',()=>render());
 /* ---- init: always live, always updating ---- */
 setTheme(S.theme);setMode(S.mode);setView(S.view);
-wsCoinbase();wsKraken();refreshAll();
-setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();pollDepth();pollDeriv();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
+wsCoinbase();wsKraken();wsLmax();refreshAll();
+setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();pollDepth();pollDeriv();pollVenues();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
 setInterval(()=>{if(!document.hidden)pollSpot()},1000);
 setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
@@ -1414,6 +1613,7 @@ setInterval(()=>{if(!document.hidden)pollCandles()},15000);
 setInterval(()=>{if(!document.hidden)pollNews()},300000);
 setInterval(()=>{if(!document.hidden)pollDepth()},5000);
 setInterval(()=>{if(!document.hidden)pollDeriv()},60000);
+setInterval(()=>{if(!document.hidden)pollVenues()},5000);
 /* ---- canonical server settlement record (owner direction 2026-12-25) ----
    Headline everywhere. Archive (device + Space import) stays secondary,
    preserved, never merged/rewritten/backfilled into this. */
