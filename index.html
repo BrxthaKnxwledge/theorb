@@ -4715,5 +4715,134 @@ function paint(){
 paint();setInterval(function(){if(!document.hidden)paint()},400);
 })();
 </script>
+
+<!-- Shadow12: weight 0, shadow only. The Orb only. -->
+<section id="shadow12" style="margin:14px;padding:14px;border:1px dashed currentColor;border-radius:16px">
+<h2 style="font-size:16px;margin:0 0 8px">Shadow upgrades · weight 0</h2>
+<div id="shadow12rows">unavailable</div></section>
+<script>/* Shadow12 for KnxwledgeBot + The Orb ONLY. Weight 0.
+   Never moves probability, side, state, PAPER/NO, grade, or record.
+   Missing input => unavailable, never invented. No orders. */
+(function(root){
+'use strict';
+const W=0;
+const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const r1=v=>Math.round(v*10)/10;
+const out=(id,name,status,value,label)=>({id,name,weight:W,status,value,label});
+const un=(id,name,why)=>out(id,name,'unavailable',null,'unavailable — '+why);
+function normCdf(z){return 0.5*(1+Math.tanh(z/Math.sqrt(2)*0.7978845608*(1+0.044715*z*z/2)));}
+function median(a){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+
+function lateLock(i){
+ const spot=num(i.spot),t=num(i.target),sig=num(i.sigma1m),left=num(i.secondsLeft);
+ if(spot==null||t==null||sig==null||sig<=0||left==null||left<0)return un(1,'Late-window lock','spot/target/sigma/time missing');
+ const sd=sig*Math.sqrt(Math.max(left,1)/60), z=(spot-t)/sd;
+ const up=clamp(normCdf(z)*100,0.5,99.5);
+ return out(1,'Late-window lock','shadow',{up:r1(up),down:r1(100-up),z:r1(z),locked:Math.max(up,100-up)>=80&&left<=180},
+  (up>=50?'UP ':'DOWN ')+r1(Math.max(up,100-up))+'% resolution shadow (cap 99.5)');
+}
+function calibRegime(i){
+ const h=Array.isArray(i.history)?i.history.filter(x=>x&&x.regime===i.regime&&num(x.prob)!=null&&num(x.outcome)!=null):[];
+ if(!i.regime||h.length<20)return un(2,'Calibration by regime','need 20+ graded same-regime windows ('+h.length+')');
+ const mp=h.reduce((s,x)=>s+x.prob,0)/h.length, mo=h.reduce((s,x)=>s+x.outcome*100,0)/h.length;
+ const brier=h.reduce((s,x)=>s+Math.pow(x.prob/100-x.outcome,2),0)/h.length;
+ return out(2,'Calibration by regime','shadow',{regime:i.regime,n:h.length,meanProb:r1(mp),outcomeRate:r1(mo),gap:r1(mp-mo),brier:Math.round(brier*10000)/10000},
+  i.regime+' n='+h.length+' gap '+r1(mp-mo)+'pp Brier '+brier.toFixed(4));
+}
+function askQuality(i){
+ const side=i.upProb>=50?'UP':'DOWN', ask=num(side==='UP'?i.askUp:i.askDown), max=num(side==='UP'?i.maxUp:i.maxDown);
+ const other=num(side==='UP'?i.askDown:i.askUp);
+ if(num(i.upProb)==null||ask==null||max==null)return un(3,'Ask quality','ask/max missing');
+ const spread=other==null?null:r1(ask+other-100), edge=r1(max-ask);
+ const grade=edge>=5?'good':edge>=0?'fair':edge>=-5?'rich':'very rich';
+ return out(3,'Ask quality','shadow',{side,ask,max,edge,spread,grade},side+' ask '+ask+'¢ vs max '+max+'¢ — '+grade);
+}
+function disagreement(i){
+ const c=(i.components||[]).filter(x=>x&&num(x.up)!=null);
+ if(c.length<2)return un(4,'Disagreement veto','need 2+ components');
+ const ups=c.map(x=>x.up), spread=r1(Math.max(...ups)-Math.min(...ups));
+ const sides=new Set(ups.map(u=>u>=50?'UP':'DOWN'));
+ const veto=spread>=25||sides.size>1&&spread>=15;
+ return out(4,'Disagreement veto','shadow',{n:c.length,spread,wouldVeto:veto},'spread '+spread+'pp — '+(veto?'would veto (shadow)':'no veto'));
+}
+function whaleWalls(i){
+ const w=(i.walls||[]).filter(x=>x&&num(x.price)!=null&&num(x.size)!=null&&(x.side==='bid'||x.side==='ask'));
+ if(!w.length||num(i.spot)==null)return un(5,'Whale walls','order-book walls missing');
+ const bid=w.filter(x=>x.side==='bid').reduce((s,x)=>s+x.size,0), ask=w.filter(x=>x.side==='ask').reduce((s,x)=>s+x.size,0);
+ if(bid+ask<=0)return un(5,'Whale walls','empty walls');
+ const imb=r1((bid-ask)/(bid+ask)*100);
+ const near=[...w].sort((a,b)=>Math.abs(a.price-i.spot)-Math.abs(b.price-i.spot))[0];
+ return out(5,'Whale walls','shadow',{bid,ask,imbalance:imb,nearest:near},'wall imbalance '+imb+'% nearest '+near.side+' @ '+near.price);
+}
+function sessionRegime(i){
+ const h=num(i.sessionHourET); if(h==null)return un(6,'Session regime','ET hour missing');
+ const s=h<6?'overnight':h<10?'morning':h<16?'midday':h<20?'evening':'night';
+ return out(6,'Session regime','shadow',{hourET:h,session:s,regime:i.regime||null},s+(i.regime?' · '+i.regime:''));
+}
+function analogs(i){
+ const a=(i.analogs||[]).filter(x=>x&&num(x.distance)!=null&&num(x.outcomeUp)!=null).sort((x,y)=>x.distance-y.distance).slice(0,30);
+ if(a.length<10)return un(7,'Analogs','need 10+ analogs ('+a.length+')');
+ const up=r1(a.reduce((s,x)=>s+x.outcomeUp,0)/a.length*100);
+ return out(7,'Analogs','shadow',{n:a.length,upRate:up},a.length+' nearest analogs settled UP '+up+'%');
+}
+function feedLatency(i){
+ const f=(i.feeds||[]).filter(x=>x&&(num(x.latencyMs)!=null||num(x.ageMs)!=null));
+ if(!f.length)return un(8,'Feed latency','feed timing missing');
+ const vals=f.map(x=>num(x.latencyMs)!=null?x.latencyMs:x.ageMs);
+ const stale=f.filter((x,j)=>vals[j]>5000).map(x=>x.name||'feed');
+ return out(8,'Feed latency','shadow',{n:f.length,medianMs:median(vals),maxMs:Math.max(...vals),stale},
+  'median '+median(vals)+'ms max '+Math.max(...vals)+'ms'+(stale.length?' stale: '+stale.join(', '):''));
+}
+function flipCause(i){
+ const f=(i.flipFactors||[]).filter(x=>x&&num(x.contribution)!=null);
+ if(!f.length)return un(9,'Flip cause','flip factors missing');
+ const top=[...f].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution))[0];
+ return out(9,'Flip cause','shadow',{top:top.name||'factor',contribution:top.contribution},
+  'top flip cause: '+(top.name||'factor')+' ('+top.contribution+')');
+}
+function bestMinute(i){
+ const h=(i.minuteHistory||[]).filter(x=>x&&num(x.minute)!=null&&num(x.prob)!=null&&num(x.outcome)!=null);
+ const by={}; h.forEach(x=>{(by[x.minute]=by[x.minute]||[]).push(x);});
+ const rows=Object.entries(by).filter(([,v])=>v.length>=20).map(([m,v])=>({minute:+m,n:v.length,
+  brier:v.reduce((s,x)=>s+Math.pow(x.prob/100-x.outcome,2),0)/v.length})).sort((a,b)=>a.brier-b.brier);
+ if(!rows.length)return un(10,'Best minute','need 20+ graded per minute bucket');
+ const b=rows[0]; return out(10,'Best minute','shadow',{minute:b.minute,n:b.n,brier:Math.round(b.brier*10000)/10000},
+  'minute '+b.minute+' best Brier '+b.brier.toFixed(4)+' (n='+b.n+')');
+}
+function priceDecay(i){
+ const p=(i.priceHistory||[]).filter(x=>x&&num(x.minute)!=null&&num(x.ask)!=null).sort((a,b)=>a.minute-b.minute);
+ if(p.length<2||p[p.length-1].minute===p[0].minute)return un(11,'Price decay','need ask history over time');
+ const first=p[0],last=p[p.length-1], perMin=r1((last.ask-first.ask)/(last.minute-first.minute));
+ return out(11,'Price decay','shadow',{from:first.ask,to:last.ask,perMinute:perMin},
+  'ask '+first.ask+'¢ → '+last.ask+'¢ ('+perMin+'¢/min)');
+}
+function consensus(i){
+ const c=(i.components||[]).filter(x=>x&&num(x.up)!=null);
+ if(c.length<2)return un(12,'Consensus','need 2+ components');
+ const ups=c.map(x=>x.up), med=median(ups), side=med>=50?'UP':'DOWN';
+ const agree=c.filter(x=>(x.up>=50?'UP':'DOWN')===side).length;
+ return out(12,'Consensus','shadow',{n:c.length,medianUp:r1(med),side,agree,agreePct:r1(agree/c.length*100)},
+  side+' consensus '+agree+'/'+c.length+' median UP '+r1(med)+'%');
+}
+const FNS=[lateLock,calibRegime,askQuality,disagreement,whaleWalls,sessionRegime,analogs,feedLatency,flipCause,bestMinute,priceDecay,consensus];
+function evaluate(input){
+ const i=input||{};
+ if(i.bot!=='knxwledgebot'&&i.bot!=='orb') throw new Error('Shadow12 is KnxwledgeBot/Orb only');
+ return {bot:i.bot,weight:0,shadowOnly:true,results:FNS.map(f=>f(i))};
+}
+const api={evaluate,weight:0,bots:['knxwledgebot','orb']};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.Shadow12=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+(function(){function render(){var i=window.__shadow12Input||{};var el=document.getElementById('shadow12rows');if(!window.Shadow12)return;if(i.sessionHourET==null){try{i=Object.assign({},i,{sessionHourET:+new Intl.DateTimeFormat('en-US',{hour:'numeric',hour12:false,timeZone:'America/New_York'}).format(new Date())%24});}catch(e){}}
+try{var r=window.Shadow12.evaluate(Object.assign({},i,{bot:'orb'}));
+el.textContent='';r.results.forEach(function(x){var d=document.createElement('div');
+d.textContent=x.id+'. '+x.name+': '+x.label+' (weight 0)';el.appendChild(d);});}
+catch(e){el.textContent='unavailable';}}
+render();setInterval(render,5000);})();
+</script>
 </body>
 </html>
