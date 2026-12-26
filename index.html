@@ -247,6 +247,8 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <button id="exportbtn">Export record JSON</button>
    <button id="sharebtn">Share card</button>
   </div></div>
+ <div class="card"><h2>🌐 Server record · always online</h2><div class="rows" id="serverrows"><div><span class="mut">Loading server record…</span></div></div>
+  <p class="small mut">Recorded on the server every window at minute 1 — even when the Orb is closed — graded on official settlement. Separate from this device's record above; never merged, never backfilled. Updates automatically.</p></div>
  <div class="card"><h2>Recent windows</h2><div class="rows" id="recentrows"><div><span class="mut">Nothing graded yet — leave the Orb open through a close.</span></div></div></div>
 </section>
 
@@ -901,6 +903,27 @@ setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
 setInterval(()=>{if(!document.hidden)pollCandles()},15000);
 setInterval(()=>{if(!document.hidden)pollNews()},300000);
+async function pollServerRecord(){try{
+ const base=(S.feed||'https://orb-market-proxy.marquezmcd1.workers.dev').replace(/\/$/,'');
+ const r=await fetch(base+'/server-record?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw new Error(r.status);const d=await r.json();const b=d&&d.orb;
+ if(!b)throw new Error('no server record');
+ const money=v=>v==null?'—':(v<0?'−$':'$')+Math.abs(v).toFixed(2);const lc=b.last_call||{};
+ const rows=[['Server record',b.right+'R / '+b.wrong+'W'+(b.pct!=null?' · '+fmtPct(b.pct):'')+' · '+b.graded+' graded'],
+  ['Pending / missed',b.pending+' pending · '+b.missed+' missed (disclosed)'],
+  ['$5 book (server, ask known)',money(b.book_5usd)+' paper · n='+b.book_n],
+  ['Streak',b.streak?b.streak+(b.streak_right?' right':' wrong'):'—'],
+  ['Latest server call',lc.side?lc.side+' '+fmtPct(lc.conf)+' · '+lc.state+' · target '+fmt$(lc.target):'—'],
+  ['Feed updated',new Date().toLocaleTimeString()]];
+ (b.recent_calls||[]).slice(-8).reverse().forEach(c=>rows.push([
+  String(c.window_open_et||'').slice(5,16).replace('T',' ')+' · '+(c.call||'—')+(c.confidence_pct!=null?' '+fmtPct(c.confidence_pct):''),
+  c.result+(c.settled?' · settled '+c.settled:'')]));
+ setRows('serverrows',rows);
+}catch(e){/* keep last good; honest note only if never loaded */
+ const el=$('serverrows');if(el&&/Loading/.test(el.textContent))
+  el.innerHTML='<div><span class="mut">Server record unavailable right now — nothing guessed; it retries automatically.</span></div>';}}
+pollServerRecord();setInterval(()=>{if(!document.hidden)pollServerRecord()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollServerRecord()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 
