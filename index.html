@@ -285,8 +285,11 @@ body.sheetopen{overflow:hidden}
    <div class="legend">Solid line = BTC price · amber dashed = target · shaded band = forecast cone to window end · accent dot = forecast end. Touching the target is not settling past it.</div>
    <div class="rows" id="chartrows" style="margin-top:10px"></div></div></details>
 
-  <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner"><div class="rows" id="evrows"></div>
-   <p class="small mut">First-seen call per window on this device is kept and graded against the exact Kalshi floor_strike recorded for that window, using the last spot seen near close (tie = UP). The record also includes the Orb windows imported from The Orb Space on Dec 25, 2026 (count on the Record tab), preserved exactly as graded there; the then-current pending window was not imported. Windows never seen here and not in that import are counted as not recorded — gaps stay gaps. Official settlement is the final word.</p></div></details>
+  <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner">
+   <h2>🌐 Server settlement record · canonical</h2><div class="rows" id="serverevrows"><div><span class="mut">Loading server settlement record…</span></div></div>
+   <p class="small mut">This is The Orb's headline record: recorded on the server every window at minute 1 — even when the Orb is closed — and graded on official settlement. It is never merged with the archive below, never rewritten, never backfilled.</p>
+   <h2 style="margin-top:14px">Archive · this device + Space import (secondary)</h2><div class="rows" id="evrows"></div>
+   <p class="small mut">Archive only — not the headline record. First-seen call per window on this device is kept and graded against the exact Kalshi floor_strike recorded for that window, using the last spot seen near close (tie = UP). The archive also includes the Orb windows imported from The Orb Space on Dec 25, 2026 (count on the Record tab), preserved exactly as graded there; the then-current pending window was not imported. Windows never seen here and not in that import are counted as not recorded — gaps stay gaps. Official settlement is the final word.</p></div></details>
  </div>
 </section>
 
@@ -300,21 +303,27 @@ body.sheetopen{overflow:hidden}
 </section>
 
 <section class="tab" id="tab-record" aria-label="Record">
- <div class="card"><h2>The Orb record</h2>
+ <div class="card"><h2>🌐 The Orb record · server settlement (canonical)</h2>
+  <div class="forecast" id="serverhead">Loading…</div>
+  <div class="mut" id="serversub">Loading server settlement record — nothing guessed.</div>
+  <div class="dots" id="serverdots" style="margin-top:8px"></div>
+  <div class="rows" id="serverrows" style="margin-top:8px"><div><span class="mut">Loading server record…</span></div></div>
+  <p class="small mut">Headline record. Recorded on the server every window at minute 1 — even when the Orb is closed — graded on official settlement. Never merged with the archive below, never rewritten, never backfilled. Updates automatically; a stale feed is labeled STALE, not dressed up as live.</p></div>
+ <div class="card"><h2>Recent server windows</h2><div class="rows" id="serverrecent"><div><span class="mut">Loading recent server windows…</span></div></div></div>
+ <div class="card"><h2>Archive · this device + Space import (secondary)</h2>
   <div class="forecast" id="rechead">0R / 0W</div>
   <div class="mut" id="recsub">No graded windows yet on this device.</div>
   <p class="small mut" id="importnote" style="margin:6px 0 0"></p>
-  <canvas class="mini" id="spark" aria-label="Win rate sparkline" style="margin-top:12px"></canvas>
-  <div class="legend">Sparkline = running win % as windows grade · green dot = right · pink dot = wrong.</div>
+  <p class="small mut">Secondary/archive only — preserved exactly as recorded/imported, never merged into the canonical server record above and never used as the headline.</p>
+  <canvas class="mini" id="spark" aria-label="Archive win rate sparkline" style="margin-top:12px"></canvas>
+  <div class="legend">Archive sparkline = running win % as archive windows grade · green dot = right · pink dot = wrong.</div>
   <div class="dots" id="recdots" style="margin-top:8px"></div>
   <div class="rows" id="recrows" style="margin-top:8px"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-   <button id="exportbtn">Export record JSON</button>
+   <button id="exportbtn">Export archive record JSON</button>
    <button id="sharebtn">Share card</button>
   </div></div>
- <div class="card"><h2>🌐 Server record · always online</h2><div class="rows" id="serverrows"><div><span class="mut">Loading server record…</span></div></div>
-  <p class="small mut">Recorded on the server every window at minute 1 — even when the Orb is closed — graded on official settlement. Separate from this device's record above; never merged, never backfilled. Updates automatically.</p></div>
- <div class="card"><h2>Recent windows</h2><div class="rows" id="recentrows"><div><span class="mut">Nothing graded yet — leave the Orb open through a close.</span></div></div></div>
+ <div class="card"><h2>Recent archive windows (secondary)</h2><div class="rows" id="recentrows"><div><span class="mut">Nothing graded yet in the archive — leave the Orb open through a close.</span></div></div></div>
 </section>
 
 <section class="tab" id="tab-more" aria-label="More">
@@ -331,14 +340,14 @@ body.sheetopen{overflow:hidden}
   <p class="small mut" style="text-align:center">Glance view: side, exact %, state, time left. Add this page to your Home Screen for the app feel.</p></div>
 
  <div class="card"><h2>Share card v2</h2>
-  <p class="small mut">One tap makes a clean card: orb, side, exact %, forecast end, cones, flip risk, state, record. Paper only, losses included.</p>
+  <p class="small mut">One tap makes a clean card: orb, side, exact %, forecast end, cones, flip risk, state, canonical server record. Paper only, losses included.</p>
   <button id="sharebtn2" style="width:100%">Make share card</button></div>
 
  <div class="card"><h2>Learn the Orb</h2><div class="rows small">
   <div><span><b>End-price forecast</b></span><span>Median price the Orb expects at close, with 50% and 80% cones. A cone is a range, not a promise.</span></div>
   <div><span><b>LOCKED</b></span><span>Late window, high %, low flip risk, distance holding. Still paper, still can lose.</span></div>
   <div><span><b>WAIT / NOT LOCKED</b></span><span>The Orb refuses to dress up a coin flip. Exact % stays on screen either way.</span></div>
-  <div><span><b>OBSERVING (quiet zone)</b></span><span>Early mode only: while BTC hovers within your quiet zone of the target, either side, the Orb waits instead of calling — then calls again once it breaks away. LOCKED always shows, even inside the zone. Exact % and forecast stay visible; the record is unaffected.</span></div>
+  <div><span><b>OBSERVING (quiet zone)</b></span><span>Early mode only: while BTC hovers within your quiet zone of the target, either side, the Orb waits instead of calling — then calls again once it breaks away. LOCKED always shows, even inside the zone. Exact % and forecast stay visible; the canonical server record is unaffected.</span></div>
   <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
   <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
@@ -349,7 +358,7 @@ body.sheetopen{overflow:hidden}
   <div style="display:flex;gap:8px;margin-top:10px"><button id="errcopy" style="flex:1">Copy error log</button><button id="errclear" style="flex:1">Clear</button></div></div>
 
  <div class="card"><h2>About</h2>
-  <p class="small mut">The Orb is a paper-only probability and risk tool. It places no orders, holds no funds, and guarantees nothing. Direction, value, and bankroll protection are separate jobs: a strong read at a bad price is still a bad trade. Record is public on this device, losses included.</p></div>
+  <p class="small mut">The Orb is a paper-only probability and risk tool. It places no orders, holds no funds, and guarantees nothing. Direction, value, and bankroll protection are separate jobs: a strong read at a bad price is still a bad trade. The headline record is the server settlement record (canonical), losses included; the device/Space-import archive is secondary and never merged into it.</p></div>
 </section>
 </main>
 </div>
@@ -361,7 +370,7 @@ body.sheetopen{overflow:hidden}
  <div class="menulist">
   <button type="button" data-tab="call" class="on" aria-current="page"><span aria-hidden="true">🔮</span><span>Call<span class="menusub">Live forecast, gauges, quiet zone</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
   <button type="button" data-tab="chart"><span aria-hidden="true">〰️</span><span>Chart<span class="menusub">Price, target, forecast cone, RSI</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
-  <button type="button" data-tab="record"><span aria-hidden="true">▦</span><span>Record<span class="menusub">Device record + server record</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="record"><span aria-hidden="true">▦</span><span>Record<span class="menusub">Server settlement record (canonical) + archive</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
   <button type="button" data-tab="more"><span aria-hidden="true">•••</span><span>More<span class="menusub">Widget, share card, Learn, health, about</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
  </div>
 </section>
@@ -406,6 +415,7 @@ const localWindowLabel=start=>localTime(start)+'–'+localTime(start+900000)+' '
 function phi(z){return .5*(1+erf(z/Math.SQRT2))}
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
 function phiInv(p){p=clamp(p,.001,.999);const a=[-3.969683028665376e1,2.209460984245205e2,-2.759285984469534e2,1.383577518672690e2,-3.066479806614716e1,2.506628277459239];const b=[-5.447609879822406e1,1.615858368580409e2,-1.556989798598866e2,6.680131188771972e1,-1.328068155288572e1];const c=[-7.784894002430293e-3,-3.223964580411365e-1,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];const d=[7.784695709041462e-3,3.224671290700398e-1,2.445134137142996,3.754408661907416];const pl=.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+let SERVER_REC=null; /* canonical server settlement record {b,generated_at,started_at,fetchedAt} */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
@@ -783,24 +793,24 @@ function qzUpdate(c,now){
 function setRows(id,rows){const sig=rows.map(r=>r.join('|')).join('~');if(S.sig[id]===sig)return;S.sig[id]=sig;
  $(id).innerHTML=rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')}
 /* Record/evidence painting runs even while the feed is not ready, so a
-   fresh phone shows its seeded record instead of a false 0R / 0W. */
+   fresh phone shows its archive instead of a false 0R / 0W (headline is canonical server, painted separately). */
 function paintRecord(rec,st){
- setRows('evrows',[['Graded windows',String(st.g.length)],['Right / wrong',st.right+' / '+st.wrong],
-  ['Win %',st.pct==null?'—':fmtPct(st.pct)],['Streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
-  ['$5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
+ setRows('evrows',[['Archive graded windows',String(st.g.length)],['Archive right / wrong',st.right+' / '+st.wrong],
+  ['Archive win %',st.pct==null?'—':fmtPct(st.pct)],['Archive streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
+  ['Archive $5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
   ['Not recorded','windows never opened here and not in the Space import are not counted'],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
     return sg.length+' graded · Brier live '+brier(x=>x.conf).toFixed(3)+' vs shadow '+brier(x=>x.shadowConf).toFixed(3)+' (lower better)'})()]]);
  $('rechead').textContent=st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'');
- $('recsub').textContent=st.g.length?('Streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—'))
-   :'No graded windows yet on this device. Leave the Orb open through a close.';
+ $('recsub').textContent=st.g.length?('Archive (secondary) · streak '+st.streak+(st.streakRight?' right':' wrong')+' · $5 book '+(st.bookN?sgn$(st.book)+' paper':'—'))
+   :'Archive (secondary): no graded windows yet on this device. Leave the Orb open through a close.';
  const impN=importedCount(rec);
  $('importnote').textContent=impN?('Includes '+impN+' window'+(impN===1?'':'s')+' imported from The Orb Space on Dec 25, 2026 — results preserved as graded there, gaps stay gaps. The then-current pending window was not imported, so it cannot be double-counted.'):'';
  $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
- setRows('recrows',[['Evidence',st.g.length+' graded windows'],['$5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
-  ['Mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—'],['Best streak',st.best?st.best+' right':'—']]);
+ setRows('recrows',[['Archive evidence',st.g.length+' graded windows'],['Archive $5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
+  ['Archive mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—'],['Archive best streak',st.best?st.best+' right':'—']]);
  setRows('recentrows',st.g.slice(-12).reverse().map(x=>[(x.start?localWindowLabel(x.start):x.label)+' · '+x.side+' '+fmtPct(x.conf),
    (x.right?'✅ right':'❌ wrong')+' · settled '+x.settled]));
  if($('tab-record').classList.contains('on'))drawSpark(st)}
@@ -897,7 +907,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['P(UP) / P(DOWN)',fmtPct(c.pUp*100)+' / '+fmtPct((1-c.pUp)*100)],['Forecast end',fmt$(c.median)],
   ['50% cone',fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1])],['80% cone',fmt$(c.cone80[0])+' – '+fmt$(c.cone80[1])],
   ['State',stateTxt],['Paper decision',$('papercall').textContent+' (hypothetical)'],
-  ['Record',st.right+'R / '+st.wrong+'W'+(st.pct!=null?' · '+fmtPct(st.pct):'')]]);
+  ['Record (server settlement · canonical)',serverRecordLine()]]);
  setRows('breakrows',c.parts.map(p=>[p[0],(p[1]>=0?'+':'')+p[1].toFixed(2)+' × '+p[2]]).concat([
   ['Chart adjustment',(c.chartAdj>=0?'+':'')+c.chartAdj.toFixed(1)+' pts (capped ±10)'],
   ['Risk penalties','−'+c.penalty.toFixed(1)+' pts toward 50%']]));
@@ -927,11 +937,11 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  /* widget preview */
  $('wPct').textContent=fmtPct(c.conf);$('wSide').textContent=sideArrow+' '+c.side+' · '+stateTxt;
  $('wNote').textContent='End \u2248 '+fmt$(c.median)+' \u00b7 '+c.mins.toFixed(1)+'m left \u00b7 flip '+fmtPct(c.flip);
- $('wExtra').textContent='50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1])+' \u00b7 grade '+c.grade+' \u00b7 record '+st.right+'R/'+st.wrong+'W';
+ $('wExtra').textContent='50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1])+' \u00b7 grade '+c.grade+' \u00b7 server record '+serverRecordLine();
  setRows('healthrows',[['Spot feed',live?'LIVE · '+S.spotSrc:'DELAYED'],['Candles',S.candles.length+' one-minute'],
   ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?'connected · exact Kalshi floor_strike':'not connected — no target, no call'],
   ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
-  ['Errors on device',String(S.errs.length)]]);
+  ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
  else if(qz.announceMsg)announce(qz.announceMsg);
@@ -1097,7 +1107,7 @@ async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live 
   x.fillText('Buyers '+Math.round(S.tape.buy*100)+'% \u00b7 Sellers '+Math.round((1-S.tape.buy)*100)+'%',540,1145)}
  if(c.rug>=30){x.fillStyle='#fda4af';x.font='700 34px sans-serif';x.fillText('\uD83E\uDDF6 Rug risk '+c.rugLevel+' '+c.rug+'/100 \u00b7 not locked',540,1200)}
  x.fillStyle=T.mut;x.font='36px sans-serif';
- x.fillText('Record '+st.right+'R / '+st.wrong+'W'+(st.pct!=null?' \u00b7 '+fmtPct(st.pct):'')+(c.mktUp!=null?' \u00b7 divergence '+((c.pUp*100-c.mktUp)>=0?'+':'')+(c.pUp*100-c.mktUp).toFixed(1)+' pts':''),540,1260);
+ x.fillText('Server record '+serverRecordLine()+(c.mktUp!=null?' \u00b7 divergence '+((c.pUp*100-c.mktUp)>=0?'+':'')+(c.pUp*100-c.mktUp).toFixed(1)+' pts':''),540,1260);
  x.fillText('Predicts the end. Guarantees nothing.',540,1315);
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
  const file=new File([blob],'the-orb-card.png',{type:'image/png'});
@@ -1159,25 +1169,50 @@ setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
 setInterval(()=>{if(!document.hidden)pollCandles()},15000);
 setInterval(()=>{if(!document.hidden)pollNews()},300000);
+/* ---- canonical server settlement record (owner direction 2026-12-25) ----
+   Headline everywhere. Archive (device + Space import) stays secondary,
+   preserved, never merged/rewritten/backfilled into this. */
+/* SERVER_REC declared with S above (render runs before this section) */
+function serverMoney(v){return v==null?'—':(v<0?'−$':'+$')+Math.abs(v).toFixed(2)}
+function serverRecordLine(){const b=SERVER_REC&&SERVER_REC.b;
+ if(!b)return 'loading… (canonical)';
+ return b.right+'R / '+b.wrong+'W'+(b.pct!=null?' · '+fmtPct(b.pct):'')}
+function serverFeedLine(){if(!SERVER_REC||!SERVER_REC.generated_at)return 'loading…';
+ const g=SERVER_REC.generated_at,ageM=Math.max(0,(Date.now()-new Date(g))/60000);
+ return localTime(g,true)+' '+localTz()+' · '+ageM.toFixed(0)+'m old'+(ageM>20?' · STALE':'')}
+function paintServerRecord(){const b=SERVER_REC&&SERVER_REC.b;if(!b)return;
+ const lc=b.last_call||{};
+ const head=b.right+'R / '+b.wrong+'W'+(b.pct!=null?' · '+fmtPct(b.pct):'');
+ if($('serverhead'))$('serverhead').textContent=head;
+ if($('serversub'))$('serversub').textContent='Canonical · '+b.graded+' graded · '+b.pending+' pending · $5 book '+serverMoney(b.book_5usd)+' paper (n='+b.book_n+') · streak '+(b.streak?b.streak+(b.streak_right?' right':' wrong'):'—');
+ const recent=(b.recent_calls||[]).slice(-12);
+ if($('serverdots'))$('serverdots').innerHTML=recent.filter(c=>c.result==='WIN'||c.result==='LOSS')
+   .map(c=>'<span class="'+(c.result==='WIN'?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
+ const rows=[['Server settlement record (canonical)',head+' · '+b.graded+' graded'],
+  ['Pending / missed',b.pending+' pending · '+b.missed+' missed (disclosed)'],
+  ['$5 book (server, ask known)',serverMoney(b.book_5usd)+' paper · n='+b.book_n],
+  ['Streak',b.streak?b.streak+(b.streak_right?' right':' wrong'):'—'],
+  ['Latest server call',lc.side?lc.side+' '+fmtPct(lc.conf)+' · '+lc.state+' · target '+fmt$(lc.target):'—'],
+  ['Server record started',SERVER_REC.started_at?(new Date(SERVER_REC.started_at).toLocaleDateString([],{month:'numeric',day:'numeric',year:'numeric'})+' '+localTime(SERVER_REC.started_at,true)+' '+localTz()):'—'],
+  ['Feed updated',serverFeedLine()]];
+ setRows('serverrows',rows);setRows('serverevrows',rows);
+ setRows('serverrecent',recent.slice().reverse().map(c=>[
+  (c.window_open_et?localWindowRange(c.window_open_et):'—')+' · '+(c.call||'—')+(c.confidence_pct!=null?' '+fmtPct(c.confidence_pct):''),
+  c.result+(c.settled?' · settled '+c.settled:'')+(c.entry_cents!=null?' · ask '+c.entry_cents+'¢':'')]));
+}
 async function pollServerRecord(){try{
  const base=(S.feed||'https://orb-market-proxy.marquezmcd1.workers.dev').replace(/\/$/,'');
  const r=await fetch(base+'/server-record?t='+Date.now(),{cache:'no-store'});
  if(!r.ok)throw new Error(r.status);const d=await r.json();const b=d&&d.orb;
  if(!b)throw new Error('no server record');
- const money=v=>v==null?'—':(v<0?'−$':'$')+Math.abs(v).toFixed(2);const lc=b.last_call||{};
- const rows=[['Server record',b.right+'R / '+b.wrong+'W'+(b.pct!=null?' · '+fmtPct(b.pct):'')+' · '+b.graded+' graded'],
-  ['Pending / missed',b.pending+' pending · '+b.missed+' missed (disclosed)'],
-  ['$5 book (server, ask known)',money(b.book_5usd)+' paper · n='+b.book_n],
-  ['Streak',b.streak?b.streak+(b.streak_right?' right':' wrong'):'—'],
-  ['Latest server call',lc.side?lc.side+' '+fmtPct(lc.conf)+' · '+lc.state+' · target '+fmt$(lc.target):'—'],
-  ['Feed updated',(()=>{const g=d.generated_at;if(!g)return '—';const ageM=Math.max(0,(Date.now()-new Date(g))/60000);return localTime(g,true)+' '+localTz()+' · '+ageM.toFixed(0)+'m old'+(ageM>20?' · STALE':'');})()]];
- (b.recent_calls||[]).slice(-8).reverse().forEach(c=>rows.push([
-  (c.window_open_et?localWindowRange(c.window_open_et):'—')+' · '+(c.call||'—')+(c.confidence_pct!=null?' '+fmtPct(c.confidence_pct):''),
-  c.result+(c.settled?' · settled '+c.settled:'')]));
- setRows('serverrows',rows);
-}catch(e){/* keep last good; honest note only if never loaded */
- const el=$('serverrows');if(el&&/Loading/.test(el.textContent))
-  el.innerHTML='<div><span class="mut">Server record unavailable right now — nothing guessed; it retries automatically.</span></div>';}}
+ SERVER_REC={b,generated_at:d.generated_at||null,started_at:d.started_at||null,fetchedAt:Date.now()};
+ paintServerRecord();
+}catch(e){/* keep last good and label its age; honest note only if never loaded */
+ if(SERVER_REC)paintServerRecord();
+ else{const msg='<div><span class="mut">Server settlement record unavailable right now — nothing guessed; it retries automatically. Archive below is not a substitute headline.</span></div>';
+  ['serverrows','serverevrows','serverrecent'].forEach(id=>{const el=$(id);if(el&&/Loading/.test(el.textContent))el.innerHTML=msg});
+  if($('serverhead'))$('serverhead').textContent='Unavailable';
+  if($('serversub'))$('serversub').textContent='Canonical server record unavailable right now — retrying automatically; nothing guessed.';}}}
 pollServerRecord();setInterval(()=>{if(!document.hidden)pollServerRecord()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollServerRecord()});addEventListener('online',pollServerRecord);addEventListener('pageshow',pollServerRecord);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -1192,8 +1227,8 @@ var CFG={"key":"orbBotModeV1","adapter":"orb","accent":"var(--acc)","onAccent":"
 var MODES=[
 ["live","Live","Real-time call view, updating as the window moves. Your tier still controls live access."],
 ["delayed","Delayed","Previous settled window — history, not live."],
-["replay","Replay","Step through recorded windows on this device, newest first."],
-["backtest","Backtest","Test simple rules on recorded graded windows only. Small samples prove little."]];
+["replay","Replay","Step through archive windows on this device (secondary), newest first. Canonical server record untouched."],
+["backtest","Backtest","Test simple rules on archive graded windows on this device (secondary) only. Small samples prove little."]];
 var mode="live"; try{mode=localStorage.getItem(CFG.key)||"live";}catch(e){}
 if(!MODES.some(function(m){return m[0]===mode;})){mode="live";try{localStorage.setItem(CFG.key,mode);}catch(e){}}
 var replayIdx=0;
@@ -1229,30 +1264,30 @@ function panelHTML(){
   var g=graded(),all=entries();
   if(mode==="delayed"){
     var last=g[g.length-1];
-    if(last)return "<div class='bmTitle'>Delayed · previous settled window</div><div>"+entryLine(last)+"</div><div class='bmNote'>History, not live. Record unchanged.</div>";
+    if(last)return "<div class='bmTitle'>Delayed · previous settled window</div><div>"+entryLine(last)+"</div><div class='bmNote'>History, not live. Archive view — canonical server record unchanged.</div>";
     var dp=document.getElementById("delayedPrev");
     if(dp&&dp.textContent&&!/loading/i.test(dp.textContent))return "<div class='bmTitle'>Delayed · previous settled window</div><div>"+esc(dp.textContent)+"</div><div class='bmNote'>History, not live.</div>";
-    return "<div class='bmTitle'>Delayed</div><div class='bmNote'>No settled recorded window on this device yet — collecting. Nothing backfilled.</div>";
+    return "<div class='bmTitle'>Delayed</div><div class='bmNote'>No settled archive window on this device yet — collecting. Nothing backfilled; canonical server record is on the Record tab.</div>";
   }
   if(mode==="replay"){
-    if(!all.length)return "<div class='bmTitle'>Replay</div><div class='bmNote'>No recorded windows on this device yet — leave the app open through a close and they will appear here. Nothing backfilled.</div>";
+    if(!all.length)return "<div class='bmTitle'>Replay</div><div class='bmNote'>No archive windows on this device yet — leave the app open through a close and they will appear here. Nothing backfilled.</div>";
     var list=all.slice().reverse();
     if(replayIdx>=list.length)replayIdx=list.length-1; if(replayIdx<0)replayIdx=0;
     var e=list[replayIdx];
     return "<div class='bmTitle'>Replay · window "+(replayIdx+1)+" of "+list.length+"</div><div>"+entryLine(e)+"</div>"
       +"<div class='bmNav'><button type='button' class='bmBtn' id='bmPrev' "+(replayIdx>=list.length-1?"disabled":"")+">← Older</button>"
       +"<button type='button' class='bmBtn' id='bmNext' "+(replayIdx<=0?"disabled":"")+">Newer →</button></div>"
-      +"<div class='bmNote'>Recorded calls only, as first seen. Replay never rewrites the record.</div>";
+      +"<div class='bmNote'>Archive calls only, as first seen. Replay never rewrites any record; canonical is the server settlement record.</div>";
   }
   if(mode==="backtest"){
-    if(!g.length)return "<div class='bmTitle'>Backtest</div><div class='bmNote'>No graded recorded windows on this device yet — collecting. Rules will test here once windows grade; nothing is invented or borrowed.</div>";
+    if(!g.length)return "<div class='bmTitle'>Backtest</div><div class='bmNote'>No graded archive windows on this device yet — collecting. Rules will test here once archive windows grade; nothing is invented or borrowed.</div>";
     var ev=g.filter(function(e){return e.ask!=null&&e.conf!=null&&(e.conf/100)>e.ask+0.07*e.ask*(1-e.ask);});
-    return "<div class='bmTitle'>Backtest · recorded graded windows (n="+g.length+")</div>"
+    return "<div class='bmTitle'>Backtest · archive graded windows on this device (secondary, n="+g.length+")</div>"
       +ruleRow("All recorded calls",g)
       +ruleRow("Confidence ≥ 55%",g.filter(function(e){return e.conf!=null&&e.conf>=55;}))
       +ruleRow("Confidence ≥ 65%",g.filter(function(e){return e.conf!=null&&e.conf>=65;}))
       +ruleRow("EV-positive at recorded ask",ev)
-      +"<div class='bmNote'>Estimate with taker fees, $5 stake, recorded asks only. Past windows do not promise future ones; the live record stays separate.</div>";
+      +"<div class='bmNote'>Estimate with taker fees, $5 stake, recorded asks only. Past windows do not promise future ones; the canonical server settlement record stays separate and untouched.</div>";
   }
   return "";
 }
