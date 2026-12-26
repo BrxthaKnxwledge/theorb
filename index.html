@@ -282,6 +282,148 @@ body.reducemotion #rgArc,body.reducemotion #rgNeedle,.pillrail>button .pmeter>i{
 #shadowdeck .heartbeat.off{color:var(--red)}
 #shadowdeck .shadownote{margin-top:8px;line-height:1.55}
 @media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
+
+/* ===== UX upgrades 2026-12-26 (display only; brain/record untouched) ===== */
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+#menubtn{display:none}
+#coreHero .orbpct{font-size:46px}
+#coreHero .forecast{font-size:27px}
+@media (max-width:520px){#coreHero .orbpct{font-size:40px}}
+/* sticky decision bar additions */
+#stAskMax{font-weight:900;color:var(--ink);white-space:nowrap}
+#stDecision{font-weight:900;white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+#stDecision.paper{color:var(--grn);border-color:var(--grn)}
+#stDecision.no{color:var(--amb);border-color:var(--amb);border-style:dashed}
+#stSide{display:inline-block}
+@media (max-width:560px){#stForecast,#stState{display:none!important}}
+/* ticker strip: existing feeds only, unavailable labeled */
+#uxTicker{display:flex;gap:7px;overflow-x:auto;padding:7px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#uxTicker::-webkit-scrollbar{display:none}
+#uxTicker .tk{flex:1 0 auto;min-width:118px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+#uxTicker .tkk{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);font-weight:800}
+#uxTicker .tkv{font-size:15px;font-weight:900;white-space:nowrap}
+#uxTicker .tkn{font-size:10px;color:var(--mut);white-space:nowrap}
+/* big-number glance */
+#uxGlance{display:flex;align-items:center;gap:12px;margin:8px 0 2px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px}
+#uxArrow{font-size:40px;line-height:1;font-weight:900;display:inline-block}
+#uxArrow.up{color:var(--grn)}#uxArrow.down{color:var(--red)}#uxArrow.amb{color:var(--amb)}
+#uxArrow.flip{animation:uxflip .45s ease}
+@keyframes uxflip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg) scale(1.25)}100%{transform:rotateX(0)}}
+#uxGlancePct{font-size:44px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#uxGlanceSide{font-family:var(--font-display);font-size:13px;letter-spacing:1.5px;font-weight:800}
+#uxGlanceMeta{margin-left:auto;text-align:right;font-size:12px;color:var(--mut);line-height:1.5;min-width:0}
+#uxGlanceMeta b{color:var(--ink);font-size:15px}
+#uxShareBtn{min-height:44px;border-radius:99px;font-weight:900;padding:8px 14px;flex:0 0 auto}
+@media (max-width:420px){#uxGlancePct{font-size:36px}#uxArrow{font-size:32px}#uxGlanceMeta{display:none}}
+/* window progress ring label */
+#uxRingLabel{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:900;color:var(--acc);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;z-index:3}
+.orbhero::before{inset:-15px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}
+/* bottom thumb nav */
+#uxNav{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -10px 30px #0008}
+#uxNav button{flex:1;min-height:56px;border-radius:16px;background:transparent;border:1px solid transparent;color:var(--mut);font-weight:900;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px}
+#uxNav button .ni{font-size:20px;line-height:1}
+#uxNav button.on{background:var(--btn);color:var(--ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#uxNav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+/* skeleton shimmer */
+#uxSkeleton{margin:10px 0}
+.skel{height:18px;border-radius:9px;margin:9px 0;background:linear-gradient(100deg,var(--card2) 40%,color-mix(in srgb,var(--acc) 22%,var(--card2)) 50%,var(--card2) 60%);background-size:220% 100%;animation:uxshimmer 1.3s linear infinite}
+.skel.big{height:64px;border-radius:16px}.skel.half{width:55%}
+@keyframes uxshimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+/* tap-to-explain */
+.uxInfo{min-height:40px;min-width:40px;width:40px;height:40px;padding:0;border-radius:50%;font-weight:900;color:var(--acc);background:transparent;border:1px solid var(--line);vertical-align:middle}
+#uxExplainBack{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.55)}
+#uxExplain{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:86;max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;color:var(--ink);box-shadow:0 22px 54px #000a}
+#uxExplain[hidden],#uxExplainBack[hidden]{display:none}
+#uxExplain h2{margin:0 40px 8px 0;font-size:18px}
+#uxExplain p{margin:0;line-height:1.6;font-size:14px}
+#uxExplainClose{position:absolute;top:12px;right:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-weight:900}
+/* chart crosshair */
+.uxChartWrap{position:relative}
+.uxCross{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.uxReadout{font-size:13px;font-weight:800;color:var(--acc);min-height:20px;margin-top:6px}
+/* $5 equity sparkline */
+#uxEquity{width:100%;height:120px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px;margin-top:10px}
+#uxEquityNote{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.55}
+/* colorblind shapes: shape + pattern, never color alone */
+body.cb .up{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+body.cb .down{text-decoration:underline dashed;text-decoration-thickness:3px;text-underline-offset:4px}
+body.cb #buybar{background:repeating-linear-gradient(45deg,var(--grn) 0 7px,color-mix(in srgb,var(--grn) 45%,#000) 7px 14px)}
+body.cb #sellbar{background:repeating-linear-gradient(-45deg,var(--red) 0 7px,color-mix(in srgb,var(--red) 45%,#000) 7px 14px)}
+body.cb #stDecision.paper{border-width:3px}
+body.cb #stDecision.no{border-width:3px;border-style:dashed}
+/* text size steps */
+body.text2{font-size:18px}body.text3{font-size:20px}
+body.text2 .small,body.text3 .small{font-size:15px}
+.uxSeg{display:flex;gap:6px}.uxSeg button{flex:1;font-weight:900}
+.uxSeg button[aria-pressed="true"]{background:var(--btn);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+/* reduced motion: OS preference + in-app toggle both honored */
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+body.reducemotion #uxArrow.flip,body.reducemotion .skel{animation:none!important}
+@media (forced-colors:active){#uxNav,#uxTicker .tk,#uxGlance,#uxExplain{border:1px solid CanvasText}}
+
+/* ===== First-screen decision cockpit 2026-12-26 (display only) =====
+   Zero-scroll phone first viewport above the bottom nav: side% + other%,
+   state, settlement lock %, plain PAPER/NO banner, 6 tiles, top-3 why
+   chips, record/$5 strip. Everything else (hero, glance, ticker, pills,
+   gauges, modes, full sections) stays below as depth, untouched.
+   Market-blind forecast; ask used only for ask/max, divergence, EV. */
+header{padding:2px 2px 4px}.orbmini{width:34px;height:34px}h1{font-size:19px}
+#stickybar{padding:5px 10px}#stickybar .uxInfo{width:28px;height:28px;min-width:28px;min-height:28px}
+#cockpit{order:0;margin:8px 0 4px;border:1px solid var(--line);border-radius:20px;padding:10px 12px;background:linear-gradient(160deg,var(--card2),var(--card) 55%);box-shadow:0 0 0 1px rgba(0,255,65,.08),0 10px 30px #000c,0 0 24px rgba(0,255,65,.07);display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:calc(100vh - 176px);min-height:calc(100dvh - 176px - env(safe-area-inset-bottom))}
+#uxTicker{order:2}
+.cktop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--mut);letter-spacing:.6px;text-transform:uppercase}
+.cktop .cklive{color:var(--acc);white-space:nowrap}
+#ckWindow{overflow-wrap:anywhere}
+.ckmain{display:flex;align-items:center;gap:12px;min-width:0}
+.ckorb{width:54px;height:54px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle at 32% 26%,var(--orb-a) 0 5%,var(--orb-b) 13%,var(--orb-c) 32%,var(--orb-d) 56%,var(--orb-e) 80%,var(--orb-f) 100%);box-shadow:0 0 30px rgba(var(--glowrgb),.5),inset -12px -14px 26px #000a,inset 7px 9px 18px #ffffff55}
+.ckside{font-family:var(--font-display);font-size:14px;font-weight:800;letter-spacing:2px}
+.ckpct{font-size:44px;font-weight:900;line-height:1.02;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(0,255,65,.45)}
+.ckother{font-size:14px;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.ckpills{display:flex;gap:7px;flex-wrap:nowrap}
+.ckpill{border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:900;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckpill.lock{color:var(--acc)}
+.ckforecast{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckforecast .ckcones{font-size:11px;font-weight:700;color:var(--mut)}
+.ckbanner{border-radius:14px;padding:8px 12px;font-size:15px;font-weight:900;line-height:1.35;border:1.5px solid var(--amb);color:var(--amb);border-style:dashed;background:color-mix(in srgb,var(--card) 88%,transparent);overflow-wrap:anywhere}
+.ckbanner.paper{border-color:var(--grn);border-style:solid;color:var(--grn)}
+.ckbanner .ckbnote{font-size:12px;font-weight:700;color:var(--ink)}
+.cktiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cktile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
+.cktile .k{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cktile .v{font-size:clamp(12.5px,3.6vw,16px);font-weight:900;margin-top:2px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.25}
+.cktile .n{font-size:10px;color:var(--mut);margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckwhy{display:flex;flex-direction:column;gap:6px}
+.ckwhylabel{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);font-weight:800}
+.ckchip{border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:700;background:var(--card);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckchip.against{border-style:dashed;color:var(--amb)}
+.ckrecord{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;border-radius:13px;padding:8px 12px;font-weight:900;font-size:13.5px;text-align:left;background:var(--card)}
+.ckrecord .ckrecbook{color:var(--mut);font-size:11.5px;font-weight:700;text-align:right}
+.cknote{font-size:10px;color:var(--mut);text-align:center;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-height:800px){.ckorb{width:68px;height:68px}.ckpct{font-size:56px}.cktile{padding:9px 10px}.ckchip{padding:7px 12px;font-size:12.5px}.ckbanner{font-size:17px;padding:11px 14px}}
+@media (max-height:720px){
+ #cockpit{gap:6px;padding:8px 10px}
+ .ckorb{width:46px;height:46px}
+ .ckpct{font-size:40px}
+ .ckside{font-size:12px}.ckother{font-size:12.5px}
+ .ckpill{font-size:11.5px;padding:3px 9px}
+ .ckforecast{font-size:14px}
+ .ckbanner{font-size:14px;padding:7px 10px}
+ .cktile{padding:5px 7px}
+ .ckchip{font-size:11px;padding:4px 9px}
+ .ckrecord{min-height:38px}
+}
+@media (orientation:landscape) and (min-width:760px){
+ #cockpit{min-height:0}
+ .cktiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .ckwhy{flex-direction:row;flex-wrap:wrap;align-items:center}
+ .ckchip{flex:1 1 200px}
+}
+body.cb .ckbanner.paper{border-width:3px}
+body.cb .ckbanner{border-width:3px}
+@media (forced-colors:active){#cockpit,.cktile,.ckchip,.ckpill,.ckbanner,.ckrecord{border:1px solid CanvasText}}
 </style>
 </head>
 <body>
@@ -4005,6 +4147,572 @@ document.querySelectorAll('[data-tab]').forEach(function(b){
   window.scrollTo(0,0);
  });
 });
+})();
+</script>
+
+<!-- UX upgrades 2026-12-26: display/navigation only. Mirrors existing DOM
+     and existing feeds; forecast, PAPER/NO logic, pills, settlement lock/
+     telemetry and canonical server record are never recomputed or moved. -->
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function reduced(){return document.body.classList.contains('reducemotion')
+ ||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+/* OS reduced-motion: honor it unless the owner explicitly turned the
+   in-app toggle off after choosing a value. */
+try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ &&localStorage.getItem('orbReduceMotion')==null)document.body.classList.add('reducemotion')}catch(e){}
+
+/* ---------- tap-to-explain ---------- */
+var EXPLAIN={
+ glance:['The glance','Big arrow + exact % = the Orb lean for this 15-minute window (▲ UP / ▼ DOWN, shape plus words, never color alone). End ≈ is the forecast end price. Paper only — no orders are placed.'],
+ decision:['PAPER / NO TRADE','PAPER TRADE only when the paper call is on AND the ask is at or under max pay. NO TRADE means the price is bad, the ask is unavailable, the quiet zone is observing, or patient mode is sitting out. A strong lean at a bad price is still NO TRADE.'],
+ askmax:['Ask / Max','Ask = what the market charges for the lean side. Max = most worth paying after fees and a safety margin. Ask above max = bad price. If no market feed answers, this says unavailable — never guessed. The forecast itself never uses the ask.'],
+ flip:['Flip risk','Chance the other side settles. High flip risk = fragile lead, however good the % looks.'],
+ record:['Server record · $5','Canonical server settlement record, graded on official settlement, losses included. $5 book = hypothetical $5 paper stake per graded window where the ask is known. Never merged with the device archive.'],
+ ticker:['Ticker strip','BTC spot, ETH, perp funding and Fear & Greed from feeds the Orb already polls. Unavailable or stale values are labeled as such — never invented. Context only; none of it moves the forecast.'],
+ equity:['$5 equity sparkline','Cumulative hypothetical $5 paper P&L across the recent server windows shown, using each window\u2019s recorded entry ask and taker-fee estimate. ● = right, ✕ = wrong (shape plus color). Recent windows only — the full $5 book total beside it is the headline.'],
+ ring:['Window progress ring','The ring around the orb fills as the 15-minute window elapses. Label shows minutes left and % of the window gone.'],
+ chart:['Chart crosshair','Drag or tap across the chart to inspect a candle: time (your local 12-hour clock), close, and distance from the exact target. Amber dashed line = target; shaded band = forecast cone. Touching the target is not settling past it.']};
+var exBack=document.createElement('div');exBack.id='uxExplainBack';exBack.hidden=true;
+var exBox=document.createElement('section');exBox.id='uxExplain';exBox.hidden=true;
+exBox.setAttribute('role','dialog');exBox.setAttribute('aria-modal','true');exBox.setAttribute('aria-labelledby','uxExplainTitle');
+exBox.innerHTML='<h2 id="uxExplainTitle"></h2><p id="uxExplainBody"></p>'
+ +'<button id="uxExplainClose" type="button" aria-label="Close explanation">✕</button>';
+document.body.appendChild(exBack);document.body.appendChild(exBox);
+var exOpener=null;
+function explain(key,opener){var e=EXPLAIN[key];if(!e)return;exOpener=opener||null;
+ $('uxExplainTitle').textContent=e[0];$('uxExplainBody').textContent=e[1];
+ exBack.hidden=false;exBox.hidden=false;$('uxExplainClose').focus()}
+function closeExplain(){exBack.hidden=true;exBox.hidden=true;
+ if(exOpener&&exOpener.focus)exOpener.focus();exOpener=null}
+exBack.onclick=closeExplain;$('uxExplainClose').onclick=closeExplain;
+document.addEventListener('keydown',function(e){
+ if(!exBox.hidden&&e.key==='Escape'){e.preventDefault();closeExplain()}});
+function infoBtn(key,label){var b=document.createElement('button');b.type='button';
+ b.className='uxInfo';b.textContent='?';b.setAttribute('aria-label','Explain: '+label);
+ b.onclick=function(ev){ev.stopPropagation();explain(key,b)};return b}
+
+/* ---------- sticky decision bar: side % (existing) + ask/max + PAPER/NO ---------- */
+var sticky=$('stickybar');
+var stAsk=document.createElement('span');stAsk.id='stAskMax';stAsk.textContent='ask — / max —';
+var stDec=document.createElement('span');stDec.id='stDecision';stDec.className='no';stDec.textContent='■ NO TRADE';
+var spacer=sticky.querySelector('.spacer');
+sticky.insertBefore(stAsk,spacer);sticky.insertBefore(stDec,spacer);
+sticky.appendChild(infoBtn('decision','PAPER or NO TRADE'));
+
+/* ---------- ticker strip (existing feeds only) ---------- */
+var ticker=document.createElement('div');ticker.id='uxTicker';
+ticker.setAttribute('aria-label','Market context ticker. Existing feeds only; unavailable is labeled.');
+ticker.innerHTML=['BTC spot','ETH','Funding (OKX)','Fear & Greed'].map(function(k,i){
+ return '<div class="tk"><div class="tkk">'+k+'</div><div class="tkv" id="uxTk'+i+'">unavailable</div>'
+  +'<div class="tkn" id="uxTkN'+i+'">waiting for feed</div></div>'}).join('');
+sticky.parentNode.insertBefore(ticker,sticky.nextSibling);
+ticker.appendChild(infoBtn('ticker','ticker strip'));
+
+/* ---------- big-number glance + skeleton + progress-ring label ---------- */
+var hero=$('coreHero');
+var glance=document.createElement('div');glance.id='uxGlance';
+glance.setAttribute('role','status');glance.setAttribute('aria-label','Glance: side, exact percent, forecast end');
+glance.innerHTML='<span id="uxArrow" class="amb" aria-hidden="true">◆</span>'
+ +'<div><div id="uxGlancePct">—%</div><div id="uxGlanceSide">READING</div></div>'
+ +'<div id="uxGlanceMeta">End ≈ <b id="uxGlanceEnd">—</b><br><span id="uxGlanceTimer">— left</span></div>';
+var shareBtn=document.createElement('button');shareBtn.id='uxShareBtn';shareBtn.type='button';
+shareBtn.textContent='Share';shareBtn.setAttribute('aria-label','Make share card image');
+glance.appendChild(infoBtn('glance','the glance'));glance.appendChild(shareBtn);
+var herogrid=hero.querySelector('.herogrid');
+hero.insertBefore(glance,herogrid);
+var skel=document.createElement('div');skel.id='uxSkeleton';skel.setAttribute('aria-hidden','true');
+skel.innerHTML='<div class="small mut">Waiting for live feed — skeleton, nothing guessed.</div><div class="skel big"></div><div class="skel"></div><div class="skel half"></div>';
+hero.insertBefore(skel,herogrid);
+var ringLabel=document.createElement('div');ringLabel.id='uxRingLabel';ringLabel.textContent='window —';
+$('orbhero').appendChild(ringLabel);
+ringLabel.title='Window progress';
+/* explain buttons on decision-strip cells */
+[['dsDecision','decision'],['dsAskMax','askmax'],['dsFlip','flip'],['dsRecord','record']].forEach(function(p){
+ var el=$(p[0]);if(!el)return;var dk=el.parentNode.querySelector('.dk');
+ if(dk){dk.appendChild(document.createTextNode(' '));dk.appendChild(infoBtn(p[1],dk.textContent.trim()))}});
+
+/* ---------- bottom thumb nav + swipe tabs ---------- */
+var TABS=[['call','🔮','Core'],['chart','〰️','Chart'],['radar','◉','Radar'],
+ ['record','▦','Record'],['more','•••','Learn']];
+var nav=document.createElement('nav');nav.id='uxNav';nav.setAttribute('aria-label','Main tabs');
+nav.innerHTML=TABS.map(function(t){
+ return '<button type="button" data-uxtab="'+t[0]+'" aria-label="'+t[2]+' tab">'
+  +'<span class="ni" aria-hidden="true">'+t[1]+'</span><span>'+t[2]+'</span></button>'}).join('');
+document.body.appendChild(nav);
+function currentTab(){var on=document.querySelector('.tab.on');
+ return on?on.id.replace('tab-',''):'call'}
+function goTab(tab){
+ document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.id==='tab-'+tab)});
+ document.querySelectorAll('[data-tab]').forEach(function(x){
+  var on=x.dataset.tab===tab;x.classList.toggle('on',on);
+  if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ nav.querySelectorAll('[data-uxtab]').forEach(function(x){
+  var on=x.dataset.uxtab===tab;x.classList.toggle('on',on);
+  if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ var deck=$('pillDeck');
+ if(deck){if(tab==='radar')$('radarSlot').appendChild(deck);
+  else if(tab==='call')$('deckSlot').appendChild(deck)}
+ window.scrollTo(0,0);
+ try{render()}catch(e){}
+ paintUx();}
+nav.querySelectorAll('[data-uxtab]').forEach(function(b){
+ b.onclick=function(){goTab(b.dataset.uxtab)}});
+/* swipe left/right between tabs; never hijack pills, charts, sliders,
+   sheets, or vertical scrolling */
+var swX=null,swY=null;
+document.addEventListener('touchstart',function(e){
+ if(e.touches.length!==1||document.body.classList.contains('sheetopen')||!exBox.hidden){swX=null;return}
+ var t=e.target;
+ if(t.closest&&t.closest('button,input,select,textarea,a,canvas,.pillrail,#uxTicker,#uxNav,.sheet,details')){swX=null;return}
+ swX=e.touches[0].clientX;swY=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',function(e){
+ if(swX==null)return;var t=e.changedTouches[0];
+ var dx=t.clientX-swX,dy=t.clientY-swY;swX=null;
+ if(Math.abs(dx)<72||Math.abs(dx)<Math.abs(dy)*1.8)return;
+ var order=TABS.map(function(x){return x[0]}),i=order.indexOf(currentTab());
+ var next=order[i+(dx<0?1:-1)];if(next)goTab(next)},{passive:true});
+
+/* ---------- settings: colorblind shapes + text size ---------- */
+var settings=$('settingsSheet');
+if(settings){
+ var h=document.createElement('h3');h.textContent='Shapes & text size';
+ var rows=document.createElement('div');rows.className='rows';
+ rows.innerHTML='<div><span>Colorblind shapes <span class="mut small">(▲/▼/●/■ + patterns, never color alone)</span></span>'
+  +'<button id="uxCbBtn" type="button" aria-pressed="false">Off</button></div>'
+  +'<div><span>Text size</span><span class="uxSeg" role="group" aria-label="Text size">'
+  +'<button type="button" data-uxtext="1" aria-pressed="true">A</button>'
+  +'<button type="button" data-uxtext="2" aria-pressed="false">A+</button>'
+  +'<button type="button" data-uxtext="3" aria-pressed="false">A++</button></span></div>';
+ var anchor=settings.querySelector('h3');
+ settings.insertBefore(rows,anchor);settings.insertBefore(h,rows);
+ var cbOn=false;try{cbOn=JSON.parse(localStorage.getItem('orbColorblind')||'false')}catch(e){}
+ var cbBtn=$('uxCbBtn');
+ function paintCb(){document.body.classList.toggle('cb',cbOn);
+  cbBtn.textContent=cbOn?'On':'Off';cbBtn.setAttribute('aria-pressed',String(cbOn))}
+ cbBtn.onclick=function(){cbOn=!cbOn;
+  try{localStorage.setItem('orbColorblind',JSON.stringify(cbOn))}catch(e){}paintCb()};
+ paintCb();
+ var textSize=1;try{textSize=+localStorage.getItem('orbTextSize')||1}catch(e){}
+ if([1,2,3].indexOf(textSize)<0)textSize=1;
+ function paintText(){document.body.classList.toggle('text2',textSize===2);
+  document.body.classList.toggle('text3',textSize===3);
+  settings.querySelectorAll('[data-uxtext]').forEach(function(b){
+   b.setAttribute('aria-pressed',String(+b.dataset.uxtext===textSize))})}
+ settings.querySelectorAll('[data-uxtext]').forEach(function(b){
+  b.onclick=function(){textSize=+b.dataset.uxtext;
+   try{localStorage.setItem('orbTextSize',String(textSize))}catch(e){}
+   paintText();try{render()}catch(e){}}});
+ paintText();
+}
+
+/* ---------- $5 equity sparkline (Record, canonical recent windows) ---------- */
+var eqCanvas=document.createElement('canvas');eqCanvas.id='uxEquity';
+eqCanvas.setAttribute('aria-label','$5 paper equity sparkline, recent server windows');
+var eqNote=document.createElement('div');eqNote.id='uxEquityNote';
+eqNote.textContent='$5 equity: loading server record…';
+var eqHead=document.createElement('h2');eqHead.style.marginTop='14px';
+eqHead.textContent='$5 equity · recent server windows ';
+eqHead.appendChild(infoBtn('equity','$5 equity sparkline'));
+var serverCard=$('serverhead')&&$('serverhead').closest('.card');
+if(serverCard){serverCard.appendChild(eqHead);serverCard.appendChild(eqCanvas);serverCard.appendChild(eqNote)}
+function fee5(p){var c=5/p;return Math.ceil(0.07*c*p*(1-p)*100)/100}
+var eqSig='';
+function drawEquity(){
+ if(!serverCard||!$('tab-record').classList.contains('on'))return;
+ var b=(typeof SERVER_REC!=='undefined'&&SERVER_REC&&SERVER_REC.b)||null;
+ var recent=b?(b.recent_calls||[]).filter(function(c){
+   return (c.result==='WIN'||c.result==='LOSS')&&c.entry_cents!=null&&+c.entry_cents>0&&+c.entry_cents<100}):[];
+ var sig=recent.map(function(c){return c.result+c.entry_cents}).join('|')+'#'+(b?b.book_5usd:'');
+ if(sig===eqSig)return;eqSig=sig;
+ var dpr=window.devicePixelRatio||1,r=eqCanvas.getBoundingClientRect();
+ if(r.width<10){eqSig='';return}
+ eqCanvas.width=r.width*dpr;eqCanvas.height=r.height*dpr;
+ var x=eqCanvas.getContext('2d');x.scale(dpr,dpr);
+ var w=r.width,h=r.height,cs=getComputedStyle(document.documentElement);
+ var acc=cs.getPropertyValue('--acc').trim(),mut=cs.getPropertyValue('--mut').trim(),
+     grn=cs.getPropertyValue('--grn').trim(),red=cs.getPropertyValue('--red').trim();
+ x.clearRect(0,0,w,h);x.font='700 12px "JetBrains Mono",monospace';
+ if(!b){x.fillStyle=mut;x.fillText('Server record unavailable — equity not guessed',12,h/2);
+  eqNote.textContent='$5 equity unavailable right now — nothing guessed; retries automatically.';return}
+ if(!recent.length){x.fillStyle=mut;
+  x.fillText('No recent server windows with a recorded ask yet',12,h/2);
+  eqNote.textContent='$5 equity collecting — no recent graded server window carries a recorded entry ask. Full $5 book: '
+   +esc($('dsBook').textContent)+'.';return}
+ var cum=0,pts=[0],marks=[];
+ recent.forEach(function(c){var p=+c.entry_cents/100,contracts=5/p,f=fee5(p);
+  cum+=c.result==='WIN'?(contracts*(1-p)-f):(-5-f);pts.push(cum);marks.push(c.result==='WIN')});
+ var lo=Math.min.apply(null,pts.concat([0])),hi=Math.max.apply(null,pts.concat([0]));
+ var pad=Math.max((hi-lo)*.18,1);lo-=pad;hi+=pad;
+ var X=function(i){return 12+(w-24)*(pts.length===1?.5:i/(pts.length-1))};
+ var Y=function(v){return 14+(h-34)*(1-(v-lo)/(hi-lo))};
+ x.strokeStyle=mut;x.setLineDash([5,5]);x.beginPath();
+ x.moveTo(0,Y(0));x.lineTo(w,Y(0));x.stroke();x.setLineDash([]);
+ x.fillStyle=mut;x.fillText('$0',w-30,Y(0)-5);
+ x.strokeStyle=acc;x.lineWidth=3;x.lineJoin='round';x.beginPath();
+ pts.forEach(function(v,i){i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v))});x.stroke();
+ marks.forEach(function(win,i){var px=X(i+1),py=Y(pts[i+1]);
+  if(win){x.fillStyle=grn;x.beginPath();x.arc(px,py,5,0,7);x.fill()}
+  else{x.strokeStyle=red;x.lineWidth=3;x.beginPath();
+   x.moveTo(px-5,py-5);x.lineTo(px+5,py+5);x.moveTo(px+5,py-5);x.lineTo(px-5,py+5);x.stroke()}});
+ var last=pts[pts.length-1];
+ x.fillStyle=last>=0?grn:red;x.font='900 15px "JetBrains Mono",monospace';
+ x.fillText((last>=0?'+$':'−$')+Math.abs(last).toFixed(2),12,20);
+ eqNote.textContent='Cumulative hypothetical $5 paper P&L, last '+recent.length
+  +' graded server windows with a recorded ask (taker-fee estimate). ● right · ✕ wrong. '
+  +'Recent only — full $5 book: '+esc($('dsBook').textContent)+'. Paper only, losses included.';
+}
+
+/* ---------- chart crosshair (overlay; chart drawing untouched) ---------- */
+function addCrosshair(canvasId){
+ var cv=$(canvasId);if(!cv||cv.dataset.uxCross)return;cv.dataset.uxCross='1';
+ var wrap=document.createElement('div');wrap.className='uxChartWrap';
+ cv.parentNode.insertBefore(wrap,cv);wrap.appendChild(cv);
+ var ov=document.createElement('canvas');ov.className='uxCross';
+ ov.setAttribute('aria-label','Chart crosshair. Drag to inspect candles.');
+ wrap.appendChild(ov);
+ var readout=document.createElement('div');readout.className='uxReadout';
+ readout.setAttribute('role','status');
+ readout.textContent='Drag across the chart to inspect a candle.';
+ wrap.parentNode.insertBefore(readout,wrap.nextSibling);
+ var legend=readout.nextSibling;
+ if(legend&&legend.classList&&legend.classList.contains('legend'))
+  legend.appendChild(infoBtn('chart','chart crosshair'));
+ function inspect(clientX){
+  var c=(typeof S!=='undefined'&&S.last)||null;
+  var cs=(typeof S!=='undefined'&&S.candles)?S.candles.slice(-60):[];
+  var r=cv.getBoundingClientRect();if(r.width<10)return;
+  var dpr=window.devicePixelRatio||1;
+  ov.width=r.width*dpr;ov.height=r.height*dpr;
+  var x=ov.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,r.width,r.height);
+  if(!c||!c.ready||cs.length<3){readout.textContent='Crosshair waiting for live candles + exact target.';return}
+  var vals=cs.map(function(k){return k.c}).concat([c.target,c.spot,c.cone80[0],c.cone80[1]]);
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+  var pad=(hi-lo)*.12||10;lo-=pad;hi+=pad;
+  var w=r.width,h=r.height;
+  var X=function(i){return 10+(w-86)*i/(cs.length+8)};
+  var Y=function(v){return 12+(h-42)*(1-(v-lo)/(hi-lo))};
+  var px=clientX-r.left;
+  var idx=Math.round((px-10)/(w-86)*(cs.length+8));
+  idx=Math.max(0,Math.min(cs.length-1,idx));
+  var k=cs[idx],cx=X(idx),cy=Y(k.c);
+  var acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
+  x.strokeStyle=acc;x.lineWidth=1.5;x.setLineDash([4,4]);
+  x.beginPath();x.moveTo(cx,0);x.lineTo(cx,h);x.moveTo(0,cy);x.lineTo(w,cy);x.stroke();
+  x.setLineDash([]);x.fillStyle=acc;x.beginPath();x.arc(cx,cy,6,0,7);x.fill();
+  x.strokeStyle='#000';x.lineWidth=2;x.stroke();
+  var dist=k.c-c.target;
+  readout.textContent=(k.t?localTime(k.t)+' '+localTz()+' · ':'')
+   +'close '+fmt$(k.c)+' · '+(dist>=0?'▲ +':'▼ −')+'$'+Math.abs(dist).toFixed(2)
+   +' vs target '+fmt$(c.target);
+ }
+ ov.addEventListener('pointerdown',function(e){inspect(e.clientX)});
+ ov.addEventListener('pointermove',function(e){
+  if(e.pointerType==='mouse'||e.buttons)inspect(e.clientX)});
+ ov.addEventListener('pointerleave',function(){
+  var x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height)});
+}
+addCrosshair('mainChart');addCrosshair('coneChart');
+
+/* ---------- share card canvas (mirrors DOM; paper, losses included) ---------- */
+shareBtn.onclick=async function(){
+ var pct=($('orbpct').textContent||'').trim(),side=($('orbside').textContent||'READING').trim();
+ if(!isFinite(parseFloat(pct))){if(typeof toast==='function')toast('Wait for live feed');return}
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+ var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;
+ var x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement);
+ var v=function(n){return cs.getPropertyValue(n).trim()};
+ var bg=x.createLinearGradient(0,0,0,1350);bg.addColorStop(0,v('--bg2'));bg.addColorStop(1,v('--bg'));
+ x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+ var orb=x.createRadialGradient(430,330,40,540,470,330);
+ orb.addColorStop(0,v('--orb-a'));orb.addColorStop(.3,v('--orb-c'));
+ orb.addColorStop(.75,v('--orb-e'));orb.addColorStop(1,v('--orb-f'));
+ x.fillStyle=orb;x.beginPath();x.arc(540,470,300,0,7);x.fill();
+ x.strokeStyle=v('--acc');x.lineWidth=14;
+ x.beginPath();x.arc(540,470,326,-Math.PI/2,-Math.PI/2+2*Math.PI*parseFloat(pct)/100);x.stroke();
+ x.textAlign='center';x.fillStyle=v('--ink');
+ x.font='800 64px Orbitron,"JetBrains Mono",monospace';x.fillText('THE ORB',540,120);
+ x.font='34px "JetBrains Mono",monospace';x.fillStyle=v('--mut');
+ x.fillText('BTC 15-Minute Analyzer · paper only',540,172);
+ x.fillStyle='#fff';x.font='800 150px "JetBrains Mono",monospace';x.fillText(pct,540,530);
+ x.font='800 50px Orbitron,"JetBrains Mono",monospace';x.fillText(side,540,612);
+ x.fillStyle=v('--ink');x.font='800 54px "JetBrains Mono",monospace';
+ x.fillText(($('forecast').textContent||'').trim(),540,892);
+ x.font='800 42px "JetBrains Mono",monospace';
+ x.fillStyle=/PAPER/.test(stDec.textContent)?v('--grn'):v('--amb');
+ x.fillText(stDec.textContent+' · '+stAsk.textContent,540,962);
+ x.fillStyle=v('--mut');x.font='36px "JetBrains Mono",monospace';
+ x.fillText(($('cones').textContent||'').trim(),540,1032);
+ x.fillText('Flip risk '+($('dsFlip').textContent||'—').trim()
+  +' · '+($('windowlabel').textContent||'').trim(),540,1092);
+ x.fillText('Server record '+($('dsRecord').textContent||'').trim()
+  +' · '+($('dsBook').textContent||'').trim(),540,1180);
+ x.fillText('Predicts the end. Guarantees nothing.',540,1280);
+ var blob=await new Promise(function(r){cv.toBlob(r,'image/png')});
+ if(!blob)return;
+ var file=new File([blob],'the-orb-card.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:'The Orb'});return}catch(e){}}
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='the-orb-card.png';a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+ if(typeof toast==='function')toast('Share card saved')};
+
+/* ---------- paint loop: mirror DOM + existing feeds only ---------- */
+var lastSide='',shownPct=null,animId=null;
+function tweenPct(target){
+ var el=$('uxGlancePct');
+ if(reduced()||shownPct==null||!isFinite(shownPct)||!isFinite(target)){
+  shownPct=target;el.textContent=isFinite(target)?target.toFixed(1)+'%':'—%';return}
+ var from=shownPct,t0=performance.now();
+ if(animId)cancelAnimationFrame(animId);
+ function step(t){var p=Math.min(1,(t-t0)/350),e=1-Math.pow(1-p,3);
+  shownPct=from+(target-from)*e;el.textContent=shownPct.toFixed(1)+'%';
+  if(p<1)animId=requestAnimationFrame(step);
+  else{shownPct=target;el.textContent=target.toFixed(1)+'%';animId=null}}
+ animId=requestAnimationFrame(step)}
+function ageTxt(t){if(!t)return '';var s=Math.max(0,Math.round((Date.now()-t)/1000));
+ return s<90?s+'s old':Math.round(s/60)+'m old'}
+function paintUx(){
+ /* sticky ask/max + PAPER/NO mirror the decision strip exactly */
+ var askTxt=($('dsAskMax').textContent||'— / —').trim();
+ stAsk.textContent=askTxt.indexOf('—')===0?'ask unavailable':'ask/max '+askTxt;
+ var dec=($('dsDecision').textContent||'NO TRADE').trim();
+ var paper=dec==='PAPER TRADE';
+ stDec.textContent=paper?'● PAPER':'■ NO TRADE';
+ stDec.className=paper?'paper':'no';
+ sticky.setAttribute('aria-label','Current call: '+($('stSide').textContent||'')
+  +' '+($('stPct').textContent||'')+', '+stAsk.textContent+', '+stDec.textContent
+  +', '+($('stTimer').textContent||''));
+ /* glance + arrow flip + animated number */
+ var pct=parseFloat(($('orbpct').textContent||'').trim());
+ var sideTxt=($('orbside').textContent||'READING').trim();
+ var side=/DOWN/.test(sideTxt)?'DOWN':/UP/.test(sideTxt)?'UP':'';
+ var arrow=$('uxArrow');
+ arrow.textContent=side==='UP'?'▲':side==='DOWN'?'▼':'◆';
+ arrow.className=side==='UP'?'up':side==='DOWN'?'down':'amb';
+ if(side&&lastSide&&side!==lastSide&&!reduced()){
+  arrow.classList.remove('flip');void arrow.offsetWidth;arrow.classList.add('flip');
+  var st=$('stSide');st.style.transition='transform .35s ease';
+  st.style.transform='rotateX(90deg)';
+  setTimeout(function(){st.style.transform=''},180)}
+ if(side)lastSide=side;
+ tweenPct(isFinite(pct)?pct:NaN);
+ $('uxGlanceSide').textContent=sideTxt;
+ $('uxGlanceEnd').textContent=($('forecast').textContent||'End ≈ —').replace(/^End ≈\s*/,'');
+ $('uxGlanceTimer').textContent=($('stTimer').textContent||'— left');
+ skel.style.display=isFinite(pct)?'none':'block';
+ /* progress ring label from the existing timer text */
+ var minsLeft=parseFloat(($('stTimer').textContent||''));
+ ringLabel.textContent=isFinite(minsLeft)
+  ?minsLeft.toFixed(1)+'m left · '+Math.round((15-minsLeft)/15*100)+'% of window'
+  :'window —';
+ /* ticker: existing feeds, unavailable/stale labeled, never invented */
+ var btc=(typeof S!=='undefined'&&S.spot)||null;
+ $('uxTk0').textContent=btc?fmt$(btc):'unavailable';
+ $('uxTkN0').textContent=btc?((S.spotSrc||'spot')+' · '+ageTxt(S.spotT)):'waiting for spot feed';
+ var macro=(typeof DI!=='undefined'&&DI.data&&DI.data.macro)||null;
+ var eth=macro&&macro.v&&macro.v.eth;
+ $('uxTk1').textContent=eth&&isFinite(eth.px)?fmt$(eth.px):'unavailable';
+ $('uxTkN1').textContent=eth?('1h '+(eth.chg1h>=0?'+':'')+eth.chg1h.toFixed(2)+'% · '+ageTxt(macro.t))
+  :'ETH feed unavailable — not guessed';
+ var deriv=(typeof S!=='undefined'&&S.deriv)||null;
+ $('uxTk2').textContent=deriv&&deriv.funding!=null
+  ?(deriv.funding*100).toFixed(4)+'%':'unavailable';
+ $('uxTkN2').textContent=deriv&&deriv.funding!=null
+  ?('OKX BTC swap · '+ageTxt(deriv.t)):'funding feed unavailable — not guessed';
+ var fng=(typeof S!=='undefined'&&S.news&&S.news.fng)||null;
+ $('uxTk3').textContent=fng&&isFinite(fng.value)?fng.value+(fng.label?' · '+fng.label:''):'unavailable';
+ $('uxTkN3').textContent=fng?('alternative.me · '+ageTxt(S.news.fetchedAt))
+  :'Fear & Greed unavailable — not guessed';
+ drawEquity();
+ /* keep thumb nav in sync if tabs changed elsewhere */
+ var cur=currentTab();
+ nav.querySelectorAll('[data-uxtab]').forEach(function(x){
+  var on=x.dataset.uxtab===cur;x.classList.toggle('on',on);
+  if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+}
+paintUx();setInterval(function(){if(!document.hidden)paintUx()},400);
+})();
+</script>
+
+<!-- First-screen decision cockpit 2026-12-26: display only. Mirrors the
+     live read (S.last), the existing PAPER/NO decision strip, settlement
+     lock shadow calc, ask/max/EV card math and canonical record strip.
+     Forecast stays market-blind; nothing here recomputes or moves the
+     forecast, side, %, state, PAPER/NO decision, pills or record.
+     Depth below (hero, glance, ticker, pills, gauges, modes) preserved. -->
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var call=$('tab-call');if(!call||$('cockpit'))return;
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function txt(id){var e=$(id);return e?(e.textContent||'').trim():''}
+
+/* ticker strip is context, not decision: keep it, below the cockpit */
+var ticker=$('uxTicker'),hero=$('coreHero');
+if(ticker&&hero&&hero.parentNode===call)call.insertBefore(ticker,hero.nextSibling);
+
+var ck=document.createElement('section');ck.id='cockpit';
+ck.setAttribute('aria-label','Decision cockpit: side and other-side percent, state, settlement lock, plain PAPER or NO TRADE, key tiles, top reasons, record');
+ck.innerHTML=
+ '<div class="cktop"><span id="ckWindow">— window</span>'
+ +'<span class="cklive"><span id="ckLive">CONNECTING</span> · <span id="ckTimer">— left</span></span></div>'
+ +'<div class="ckmain"><div class="ckorb" aria-hidden="true"></div><div>'
+ +'<div class="ckside" id="ckSide">READING</div>'
+ +'<div class="ckpct" id="ckPct">—%</div>'
+ +'<div class="ckother" id="ckOther">other side —%</div></div></div>'
+ +'<div class="ckpills"><span class="ckpill" id="ckState">⏳ WAITING</span>'
+ +'<span class="ckpill lock" id="ckLock" title="Settlement-lock % (shadow, capped 0.5–99.5%, never certain): final-60s average settlement read. Display only — it never moves the forecast, call or record.">◉ Settlement lock collecting</span></div>'
+ +'<div class="ckforecast" id="ckForecast">End ≈ —<span class="ckcones" id="ckCones">forecast collecting — nothing guessed</span></div>'
+ +'<div class="ckbanner" id="ckBanner" role="status">■ NO TRADE<span class="ckbnote" id="ckBannerNote">waiting for exact target + fresh spot — no price, no trade</span></div>'
+ +'<div class="cktiles" id="ckTiles" aria-label="Target, spot and distance, ask and max, flip risk, divergence, EV"></div>'
+ +'<div class="ckwhy"><div class="ckwhylabel">Why — top 3 real reasons</div><div id="ckChips" style="display:contents"></div></div>'
+ +'<button type="button" class="ckrecord" id="ckRecord" aria-label="Open Record tab: canonical server settlement record and $5 book">'
+ +'<span id="ckRecHead">Record loading…</span><span class="ckrecbook" id="ckRecBook">$5 book loading…</span></button>'
+ +'<div class="cknote">Market-blind forecast — ask is only for price / divergence / EV · paper only · no orders · depth below ↓</div>';
+call.insertBefore(ck,call.firstChild);
+$('ckRecord').onclick=function(){
+ var b=document.querySelector('[data-uxtab="record"]');if(b)b.click()};
+
+var TILES=['Target','Spot + distance','Ask / Max','Flip risk','Divergence','EV after fees'];
+function tilesHtml(rows){
+ return rows.map(function(r,i){
+  return '<div class="cktile" title="'+esc(TILES[i]+': '+r[0]+' — '+r[1])+'"><div class="k">'+TILES[i]+'</div>'
+   +'<div class="v'+(r[2]?' '+r[2]:'')+'">'+esc(r[0])+'</div>'
+   +'<div class="n">'+esc(r[1])+'</div></div>'}).join('')}
+function chipsHtml(list){
+ return list.map(function(c){
+  return '<div class="ckchip'+(c.against?' against':'')+'" title="'+esc(c.text)+'">'+esc(c.text)+'</div>'}).join('')}
+
+/* top-3 why: real factor contributions from the live read itself,
+   supporting first, honest against/context fill — never invented */
+function whyDetail(p,c){
+ var name=p[0],score=p[1],sgn=function(v){return (v>=0?'+':'')+v.toFixed(2)};
+ if(name==='Distance vs typical move')
+  return 'Distance — spot '+sgn$(c.dist)+' vs target · z '+c.z.toFixed(2);
+ if(name==='EMA 9/21 trend')
+  return 'EMA 9/21 trend — '+fmt$(c.e9)+' vs '+fmt$(c.e21)+' ('+sgn(score)+')';
+ if(name==='EMA 21/200 backdrop')
+  return 'EMA 21/200 backdrop — '+sgn(score);
+ if(name==='RSI momentum')
+  return 'RSI momentum — '+(c.r==null?'collecting':c.r.toFixed(1))+' ('+sgn(score)+')';
+ if(name==='Price vs VWAP')
+  return 'Price vs VWAP — '+(c.vwap?sgn$(c.spot-c.vwap):'collecting')+' ('+sgn(score)+')';
+ if(name==='Buyers vs sellers flow')
+  return 'Buyers vs sellers — '+((typeof S!=='undefined'&&S.tape)
+   ?Math.round(S.tape.buy*100)+'% buyers':'flow collecting')+' ('+sgn(score)+')';
+ if(name==='Recent candle structure')
+  return 'Recent candle structure — '+sgn(score);
+ return name+' — '+sgn(score)}
+function whyChips(c){
+ var sideSign=c.side==='UP'?1:-1;
+ var scored=(c.parts||[]).map(function(p){
+  return{p:p,contrib:p[1]*sideSign*p[2]}});
+ var sup=scored.filter(function(x){return x.contrib>0.02})
+  .sort(function(a,b){return b.contrib-a.contrib});
+ var opp=scored.filter(function(x){return x.contrib<-0.02})
+  .sort(function(a,b){return a.contrib-b.contrib});
+ var out=sup.slice(0,3).map(function(x){
+  return{text:'✓ '+whyDetail(x.p,c)}});
+ for(var i=0;out.length<3&&i<opp.length;i++)
+  out.push({against:true,text:'⚠ Against: '+whyDetail(opp[i].p,c)});
+ var ctx=[
+  {text:'◆ Agreement '+c.agree+'% · regime '+c.regime+' · grade '+c.grade},
+  {text:'◆ Flip risk '+fmtPct(c.flip)+' — chance '+(c.side==='UP'?'DOWN':'UP')+' settles'},
+  {text:'◆ '+c.reason}];
+ for(var j=0;out.length<3&&j<ctx.length;j++)out.push(ctx[j]);
+ return out.slice(0,3)}
+
+var lastSig='';
+function paint(){
+ var c=(typeof S!=='undefined'&&S.last&&S.last.ready)?S.last:null;
+ var dec=txt('dsDecision')||'NO TRADE',decNote=txt('dsDecisionNote');
+ var paper=dec==='PAPER TRADE';
+ var recHead=txt('dsRecord')||'loading…',recBook=txt('dsBook')||'$5 book loading…';
+ var html,sig;
+ $('ckWindow').textContent=c?(c.w.label+' window'):'— window';
+ $('ckLive').textContent=txt('livetext')||'CONNECTING';
+ $('ckTimer').textContent=txt('stTimer')||'— left';
+ $('ckRecHead').textContent='▦ Record '+recHead;
+ $('ckRecBook').textContent=recBook;
+ var banner=$('ckBanner');
+ banner.className='ckbanner'+(paper?' paper':'');
+ banner.firstChild.textContent=paper
+  ?'● PAPER TRADE'+(c?' — '+c.side:'')+' '
+  :'■ NO TRADE — ';
+ $('ckBannerNote').textContent=decNote.replace(/^PAPER (UP|DOWN) · /,'')
+  ||(paper?'ask within max · no orders':'sitting out — no orders');
+ if(!c){
+  $('ckSide').textContent='READING';$('ckSide').className='ckside';
+  $('ckPct').textContent='—%';$('ckPct').className='ckpct';
+  $('ckOther').textContent='other side —%';
+  $('ckState').textContent=txt('state')||'⏳ WAITING';
+  $('ckLock').textContent='◉ Settlement lock collecting';
+  $('ckForecast').firstChild.textContent='End ≈ —';
+  $('ckCones').textContent='forecast collecting — exact target + fresh spot first, nothing guessed';
+  html=tilesHtml([['—','exact floor_strike waiting'],['—','spot + distance waiting'],
+   ['— / —','ask unavailable — never guessed'],['—','flip collecting'],
+   ['—','market collecting'],['—','EV not guessed']])
+   +'|'+chipsHtml([
+    {text:'◆ Waiting for the exact Kalshi floor_strike — no estimated target'},
+    {text:'◆ Waiting for fresh BTC spot'},
+    {text:'◆ No call and no price until both land — nothing invented'}]);
+ }else{
+  var other=c.side==='UP'?'DOWN':'UP',arrow=c.side==='UP'?'▲':'▼';
+  var sideCls=c.side==='UP'?'up':'down';
+  $('ckSide').textContent=arrow+' '+c.side+' LEAN';
+  $('ckSide').className='ckside '+sideCls;
+  $('ckPct').textContent=fmtPct(c.conf);
+  $('ckPct').className='ckpct '+sideCls;
+  $('ckOther').textContent=(other==='UP'?'▲ ':'▼ ')+other+' '+fmtPct(100-c.conf)+' other side';
+  $('ckState').textContent=/OBSERVING/.test(txt('state'))?'🤫 OBSERVING'
+   :c.state==='LOCKED'?'🔒 LOCKED '+c.side:c.state==='WAIT'?'⏳ WAIT':'🔓 NOT LOCKED';
+  $('ckState').title=txt('statereason');
+  var res=(typeof resolutionCalc==='function')?resolutionCalc(c):null;
+  $('ckLock').textContent=res
+   ?'◉ Settlement lock '+fmtPct(res.call)+' '+c.side+' (shadow)'
+   :'◉ Settlement lock collecting (shadow)';
+  $('ckForecast').firstChild.textContent='End ≈ '+fmt$(c.median);
+  $('ckCones').textContent=' · 50% cone '+fmt$(c.cone50[0])+' – '+fmt$(c.cone50[1])
+   +' · 80% '+fmt$(c.cone80[0])+' – '+fmt$(c.cone80[1]);
+  var ask=c.side==='UP'?c.yesAsk:c.noAsk;
+  var card=(typeof cardFor==='function')
+   ?cardFor(c.side==='UP'?c.pUp:1-c.pUp,ask):null;
+  var diverg=c.mktUp==null?null:c.pUp*100-c.mktUp;
+  var flipLevel=(txt('fliplabel').split('·')[0]||'').trim();
+  html=tilesHtml([
+   [fmt$(c.target),'exact strike'],
+   [fmt$(c.spot),sgn$(c.dist)+' · z '+c.z.toFixed(2),c.dist>=0?'up':'down'],
+   [card?card.ask.toFixed(1)+'¢/'+card.max.toFixed(1)+'¢':'— / —',
+    card?c.side+' ask/max · fair '+card.fair.toFixed(1)+'¢'
+        :'ask unavailable — never guessed'],
+   [fmtPct(c.flip),(flipLevel?flipLevel+' · ':'')+other+' settles'],
+   [diverg==null?'—':(diverg>=0?'+':'')+diverg.toFixed(1)+' pts',
+    diverg==null?'market unavailable — not guessed'
+     :'Orb '+fmtPct(c.pUp*100)+' vs mkt '+fmtPct(c.mktUp)],
+   [card?(card.ev>=0?'+':'')+card.ev.toFixed(1)+'¢':'—',
+    card?(card.ok?'ask within max':'ask above max')
+        :'EV not guessed without ask',
+    card?(card.ev>=0?'up':'down'):'']])
+   +'|'+chipsHtml(whyChips(c));
+ }
+ sig=html;
+ if(sig!==lastSig){lastSig=sig;
+  var parts=sig.split('|');
+  $('ckTiles').innerHTML=parts[0];
+  $('ckChips').innerHTML=parts[1]||''}
+ ck.setAttribute('aria-label','Decision cockpit. '
+  +$('ckSide').textContent+' '+$('ckPct').textContent+', '+$('ckOther').textContent
+  +'. '+$('ckState').textContent+'. '+$('ckLock').textContent+'. '
+  +banner.textContent.replace(/\s+/g,' ').trim()
+  +'. Record '+recHead+', '+recBook+'. Paper only, no orders.');
+}
+paint();setInterval(function(){if(!document.hidden)paint()},400);
 })();
 </script>
 </body>
