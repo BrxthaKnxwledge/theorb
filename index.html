@@ -128,6 +128,9 @@ details .inner{padding:0 16px 16px}
 #weatherpill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #weatherpill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
 #weatherdetail{display:none;margin-top:10px;text-align:left}
+#nextpill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#nextpill.active{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#nextdetail{display:none;margin-top:10px;text-align:left}
 .deepcheck{margin-top:10px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card2)}
 .deepcheck .deeprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .deepcheck button{flex:1 1 auto;font-weight:800}
@@ -260,6 +263,8 @@ body.sheetopen{overflow:hidden}
   <div id="settledetail" class="small"></div>
   <button id="weatherpill" aria-expanded="false" aria-controls="weatherdetail">🌦️ Weather Ensemble (shadow) — collecting…</button>
   <div id="weatherdetail" class="small"></div>
+  <button id="nextpill" aria-expanded="false" aria-controls="nextdetail">⏭️ Next Window Radar (shadow) — collecting · activates minute 12 · not applied</button>
+  <div id="nextdetail" class="small"></div>
   <div class="deepcheck small" id="deepcheck">
    <div class="deeprow">
     <button id="deepbtn" type="button">🔬 1M deep check</button>
@@ -399,6 +404,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, news shadow, and the Settlement Lens. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
   <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
   <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths live, plus an optional 1,000,000-path deep check (tap, or auto at minute 5/11) run chunked in the background with progress and cancel, across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
+  <div><span><b>Next Window Radar (shadow)</b></span><span>From minute 12 of the current window, an early read on the <i>next</i> 15-minute window: estimated next target from the Settlement Lens forecast average, spot distance vs that hurdle, velocity/acceleration, buyer/seller imbalance + CVD proxy, order-book walls and wall thinning, breakout/rejection wicks, EMA slope, volatility exhaustion / mean-reversion stretch, and analog next-window outcomes from recorded archive/server windows (sample size labeled). It shows next-window UP/DOWN %, continuation vs reversal vs the current lean, an opening-scalp side with an ask/spread/confirmation guard, grade, and ranked causes. Before minute 12 it honestly shows collecting — no %. Shadow only: it never moves the live %, side, forecast, state, PAPER call, or canonical server record. One snapshot per window (minute 12–15) logs locally and grades against the next window's official settlement from the server record feed where available, else a labeled device estimate; that evidence is separate and never merged into any current-window record. Unavailable factors score 0 and say so.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -468,7 +474,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
- news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},weatherAnnounced:{},weatherCache:null,
+ news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},weatherAnnounced:{},nextAnnounced:{},weatherCache:null,
  venues:{},lensPrints:{key:null,prints:{}},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 /* ---- Quiet zone (display only): Early + Live view. While BTC hovers
@@ -1375,6 +1381,267 @@ function weatherEvidence(){
   +' · by confidence '+group('confBucket')
   +(calib?' · calibration '+calib:'')
   +' · graded vs official settlement where feed carries window ('+officialN+' official), else labeled device estimate'}
+
+/* ---- Next Window Radar SHADOW: early read on the NEXT window ----
+   Active minute 12-15 of the current window; before that it shows an
+   honest collecting state and no %. Estimated next target = Settlement
+   Lens forecast final-60s average (next floor_strike tracks the prior
+   settlement average; this is an estimate, labeled as such). Shadow
+   only: never moves live %, side, forecast, state, PAPER call, or the
+   canonical server settlement record. Unavailable factors score 0 and
+   are labeled, never invented. Evidence is separate, never merged. */
+/* NEXT-RADAR-CALC-START (pure given inputs; stub-tested) */
+function nextWindowCalc(a){
+ /* a:{now,mins,side,conf,spot,target,sig,cs,closes,r,e9,e9Prev,e21,vwap,
+       tape,tapeT,depth,depthPrev,settlement,analogRows} */
+ const elapsed=15-a.mins;
+ const spread15=Math.max(1,a.spot*(a.sig||.0009)*Math.sqrt(15));
+ const sl=a.settlement||null;
+ const estNextTarget=sl&&isFinite(sl.forecastAvg)?sl.forecastAvg:null;
+ /* analog next-window outcomes: consecutive recorded window pairs,
+    prior settled side matching the current lean -> next settled side.
+    Weighted by prior confidence closeness when recorded. */
+ const rows=(a.analogRows||[]).filter(x=>x&&x.start!=null&&x.settled).slice().sort((x,y)=>x.start-y.start);
+ let pool=0,matched=0,wSum=0,wUp=0;const srcs=new Set();
+ for(let i=0;i+1<rows.length;i++){const cur=rows[i],nxt=rows[i+1];
+  if(Math.abs((nxt.start-cur.start)-900000)>120000)continue;
+  pool++;
+  if(cur.settled!==a.side)continue;
+  matched++;if(cur.source)srcs.add(cur.source);if(nxt.source)srcs.add(nxt.source);
+  const w=cur.conf!=null&&a.conf!=null?1/(1+Math.abs(cur.conf-a.conf)/25):1;
+  wSum+=w;if(nxt.settled==='UP')wUp+=w}
+ const analog={n:matched,pool,pUp:matched&&wSum?wUp/wSum*100:null,
+  sources:[...srcs],
+  label:matched>=5?('n='+matched+' matched transitions (pool '+pool+' consecutive pairs'
+    +(srcs.size?' · '+[...srcs].join('+'):'')+') · next settled UP '
+    +(wUp/wSum*100).toFixed(1)+'% after windows that settled '+a.side)
+   :('collecting — n='+matched+' matched transitions (pool '+pool
+    +' consecutive pairs), need 5 to score; scored 0, not guessed')};
+ if(elapsed<12){
+  return{active:false,waiting:true,elapsed,startsIn:12-elapsed,pUp:null,side:null,
+   conf:null,label:'Collecting',grade:'—',level:'Collecting',causes:[],factors:[],
+   unavailable:['next-window % (activates minute 12)'],estNextTarget,analog,scalp:null,
+   coverage:0,spread15}}
+ const F=[];const add=(name,score,weight,detail,avail)=>{
+  F.push({name,score:avail?clamp(score,-1,1):0,weight,detail,avail:!!avail,
+   pts:avail?clamp(score,-1,1)*weight:0})};
+ /* 1) spot distance vs estimated next target (the hurdle to clear) */
+ if(estNextTarget!=null){const d=a.spot-estNextTarget;
+  add('Spot vs est. next target',d/(spread15*.45),.30,
+   'est. next target '+fmt$(estNextTarget)+' (Settlement Lens forecast avg, estimate)'
+   +' · spot '+(d>=0?'+':'−')+'$'+Math.abs(d).toFixed(2)+' vs hurdle'
+   +(d>=0?' · head start UP':' · must climb back UP'),true)}
+ else add('Spot vs est. next target',0,.30,'Settlement Lens unavailable — not guessed',false);
+ /* 2) velocity + acceleration nowcast */
+ const cl=a.closes||[];
+ const vel3=cl.length>=4?(a.spot-cl[cl.length-4])/3:null;
+ const vel1=cl.length>=2?a.spot-cl[cl.length-2]:null;
+ const accel=(vel1!=null&&vel3!=null)?vel1-vel3:null;
+ add('Velocity (nowcast)',vel3==null?0:vel3*4.5/(spread15*.55),.34,
+  vel3==null?'collecting candles':(vel3>=0?'+':'−')+'$'+Math.abs(vel3).toFixed(1)
+  +'/min over 3m'+(vel3>2?' · momentum UP':vel3<-2?' · momentum DOWN':' · sideways'),vel3!=null);
+ add('Acceleration',accel==null?0:accel*3/(spread15*.35),.16,
+  accel==null?'collecting candles':(accel>=0?'+':'−')+'$'+Math.abs(accel).toFixed(1)
+  +'/min² '+(accel>2?'· speeding UP':accel<-2?'· speeding DOWN':'· steady'),accel!=null);
+ /* 3) buyer/seller imbalance + CVD proxy */
+ const tapeFresh=a.tape&&a.tapeT!=null&&(a.now-a.tapeT)<30000;
+ const flow=tapeFresh?clamp((a.tape.buy-.5)*2.4,-1,1):null;
+ add('Buyers/sellers imbalance',flow||0,.24,
+  flow==null?'tape unavailable/stale — not guessed'
+  :Math.round(a.tape.buy*100)+'% buyers, last '+a.tape.n+' trades',flow!=null);
+ const cs=a.cs||[];let cvdScore=null,cvdDetail='collecting candles';
+ if(cs.length>=12){const signed=cs.slice(-12).map(c=>{const rg=Math.max(c.h-c.l,.01);
+   return clamp((c.c-c.o)/rg,-1,1)*(c.v||0)});
+  const cvdNow=signed.slice(-6).reduce((x,y)=>x+y,0),cvdPrev=signed.slice(0,6).reduce((x,y)=>x+y,0);
+  const cvdDir=clamp((cvdNow-cvdPrev)/Math.max(1,Math.abs(cvdNow)+Math.abs(cvdPrev)),-1,1);
+  const pxMove=cl.length>=7?cl[cl.length-1]-cl[cl.length-7]:0;
+  const diverge=(pxMove>0&&cvdDir<0)||(pxMove<0&&cvdDir>0);
+  cvdScore=cvdDir;
+  cvdDetail='signed-volume proxy '+(cvdDir>=0?'buying':'selling')
+   +(diverge?' · diverging from price (reversal tell)':' · confirming price')}
+ add('CVD proxy',cvdScore||0,.18,cvdDetail,cvdScore!=null);
+ /* 4) order-book depth walls + wall thinning */
+ let depthScore=null,depthDetail='order book unavailable/stale — not guessed';
+ if(a.depth&&a.now-a.depth.t<30000){const d=a.depth,tot=d.bidVol+d.askVol;
+  const imb=tot?(d.bidVol-d.askVol)/tot:0;
+  const wall=(d.bidWall+d.askWall)>0?(d.bidWall-d.askWall)/(d.bidWall+d.askWall):0;
+  let thinTxt='',thinScore=0;
+  if(a.depthPrev){const pd=a.depthPrev;
+   const bidThin=pd.bidWall>0?clamp((pd.bidWall-d.bidWall)/pd.bidWall,-1,1):0;
+   const askThin=pd.askWall>0?clamp((pd.askWall-d.askWall)/pd.askWall,-1,1):0;
+   thinScore=clamp(askThin-bidThin,-1,1);
+   thinTxt=' · bid wall '+(bidThin>.1?'thinning':bidThin<-.1?'building':'steady')
+    +' · ask wall '+(askThin>.1?'thinning':askThin<-.1?'building':'steady')}
+  depthScore=clamp(imb*.65+wall*.35+thinScore*.45,-1,1);
+  depthDetail='within $'+d.band+': bids '+d.bidVol.toFixed(1)+' vs asks '+d.askVol.toFixed(1)
+   +' BTC'+thinTxt+' · one venue'}
+ add('Depth walls / thinning',depthScore||0,.22,depthDetail,depthScore!=null);
+ /* 5) chart breakout / rejection wick */
+ let chartScore=null,chartDetail='collecting candles';
+ if(cs.length>=16){const prior=cs.slice(-16,-4),recent=cs.slice(-4);
+  const hi=Math.max(...prior.map(c=>c.h)),lo=Math.min(...prior.map(c=>c.l));
+  const brk=a.spot>hi?clamp((a.spot-hi)/(spread15*.35),0,1)
+   :a.spot<lo?-clamp((lo-a.spot)/(spread15*.35),0,1):0;
+  let upWick=0,dnWick=0;
+  for(const c of recent){const rg=Math.max(c.h-c.l,.01);
+   upWick+=(c.h-Math.max(c.o,c.c))/rg;dnWick+=(Math.min(c.o,c.c)-c.l)/rg}
+  upWick/=recent.length;dnWick/=recent.length;
+  const wick=clamp(dnWick-upWick,-1,1);
+  chartScore=clamp(brk*.75+wick*.55,-1,1);
+  chartDetail=(brk>0?'breaking above prior range high '+fmt$(hi)
+    :brk<0?'breaking below prior range low '+fmt$(lo)
+    :'inside prior range '+fmt$(lo)+' – '+fmt$(hi))
+   +' · wicks '+(upWick>dnWick+.12?'upper rejection (sellers at highs)'
+    :dnWick>upWick+.12?'lower rejection (buyers at lows)':'balanced')}
+ add('Breakout / rejection wick',chartScore||0,.20,chartDetail,chartScore!=null);
+ /* 6) EMA slope */
+ let emaScore=null;
+ if(a.e9!=null&&a.e9Prev!=null){
+  emaScore=clamp(clamp((a.e9-a.e9Prev)*3/(spread15*.4),-1,1)*.7
+   +(a.e21!=null?clamp((a.e9-a.e21)/(spread15*.5),-1,1)*.3:0),-1,1)}
+ add('EMA slope',emaScore||0,.16,emaScore==null?'EMA collecting'
+  :'EMA9 '+(emaScore>.15?'rising':emaScore<-.15?'falling':'flat')
+  +(a.e21!=null?' · EMA9 '+(a.e9>=a.e21?'above':'below')+' EMA21':''),emaScore!=null);
+ /* 7) volatility exhaustion / mean-reversion stretch */
+ const anchor=a.e21!=null?a.e21:a.vwap;
+ let exhScore=null,exhDetail='EMA/VWAP + RSI collecting';
+ if(anchor!=null||a.r!=null){
+  const stretch=anchor!=null?(a.spot-anchor)/spread15:0;
+  const rsiX=a.r!=null?clamp((a.r-50)/22,-1,1):0;
+  const rsiW=a.r!=null&&Math.abs(a.r-50)>=18?.55:.18;
+  exhScore=clamp(-stretch*1.1-rsiX*rsiW,-1,1);
+  exhDetail=(anchor!=null?'spot '+(a.spot>=anchor?'+':'−')+'$'+Math.abs(a.spot-anchor).toFixed(0)
+    +' vs '+(a.e21!=null?'EMA21':'VWAP')+' ('+stretch.toFixed(2)+'× typical 15m move)':'stretch unavailable')
+   +(a.r!=null?' · RSI '+a.r.toFixed(1)+(a.r>=70?' stretched up — exhaustion risk DOWN'
+     :a.r<=30?' stretched down — exhaustion risk UP':''):' · RSI collecting')}
+ add('Exhaustion / mean-reversion stretch',exhScore||0,.26,exhDetail,exhScore!=null);
+ /* 8) analog next-window outcomes (sample size always labeled) */
+ const confFactor=clamp(((a.conf||50)-50)/20,.25,1);
+ const analogWeight=analog.n>=5?.22*(analog.n/(analog.n+16))*confFactor:0;
+ add('Analog next-window outcomes',
+  analog.n>=5?clamp((analog.pUp-50)/25,-1,1):0,analogWeight||.22,
+  analog.label,analog.n>=5);
+ /* combine: logit from 50%, capped — next window earns no certainty */
+ const shift=clamp(F.reduce((x,f)=>x+f.pts,0),-1.15,1.15);
+ const pUp=clamp(1/(1+Math.exp(-shift))*100,5,95);
+ const side=pUp>=50?'UP':'DOWN',conf=Math.max(pUp,100-pUp);
+ const label=conf<54?'Coin-flip lean':side===a.side?'Continuation':'Reversal';
+ const totalW=F.reduce((x,f)=>x+f.weight,0);
+ const coverage=totalW?F.filter(f=>f.avail).reduce((x,f)=>x+f.weight,0)/totalW:0;
+ const grade=conf>=68&&coverage>=.65?'A':conf>=60?'B':conf>=55?'C':'D';
+ const level=conf>=65?'Strong':conf>=57?'Lean':conf>=54?'Weak lean':'Coin flip';
+ const ranked=F.slice().sort((x,y)=>Math.abs(y.pts)-Math.abs(x.pts));
+ const causes=ranked.filter(f=>f.avail&&Math.abs(f.pts)>.02).slice(0,3)
+  .map(f=>f.name.toLowerCase()+' →'+(f.pts>=0?'UP':'DOWN'));
+ const unavailable=F.filter(f=>!f.avail).map(f=>f.name);
+ /* opening scalp guard: paper only, next-market ask not in feed yet */
+ let scalp;
+ if(conf>=55){const fee=7*(conf/100)*(1-conf/100);
+  const maxAsk=Math.max(5,Math.floor(conf-fee-8));
+  scalp={side,action:'PAPER SCALP WATCH',maxAsk,spreadGuard:4,
+   guard:'only if '+side+' ask ≤ '+maxAsk+'¢ at the open · spread ≤ 4¢'
+    +' · wait 60–90s: spot must hold '+(side==='UP'?'at/above':'below')
+    +' the actual next target with flow confirming · skip if ask already ran past max'
+    +' · next-market ask not in feed yet — never guessed'}}
+ else scalp={side,action:'NO SCALP — wait',maxAsk:null,spreadGuard:4,
+  guard:'edge too thin for an opening scalp · wait for the next window to show its hand'
+   +' (spot vs actual next target + flow) · spread guard ≤ 4¢ if it firms up'};
+ return{active:true,waiting:false,elapsed,pUp,side,conf,label,grade,level,shift,
+  causes,factors:ranked,unavailable,estNextTarget,analog,scalp,coverage,spread15,
+  currentSide:a.side};
+}
+/* NEXT-RADAR-CALC-END */
+function nextAnalogRows(){
+ const byStart={};
+ const rec=loadRecord();
+ for(const x of rec.graded||[]){const start=+(x.start||x.key);
+  if(isFinite(start)&&x.settled)byStart[start]={start,settled:x.settled,
+   side:x.side||null,conf:x.conf!=null?+x.conf:null,
+   source:x.source==='space-import'?'space-import':'archive'}}
+ const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ for(const rc of recent){if(!rc.settled)continue;
+  const t=rc.window_open_et?Date.parse(rc.window_open_et):NaN;
+  if(isFinite(t))byStart[t]={start:t,settled:rc.settled,side:rc.call||null,
+   conf:rc.confidence_pct!=null?+rc.confidence_pct:null,source:'server'}}
+ return Object.values(byStart).sort((x,y)=>x.start-y.start)}
+/* Next Window Radar local evidence: one snapshot per window in the
+   minute 12-15 bucket, graded against the NEXT window. Device-local,
+   capped, separate from every current-window record, never merged. */
+function loadNextRadar(){return store.get('orbNextRadarV1',{windows:{},graded:[]})}
+function nextRadarTick(c,now){
+ const nr=loadNextRadar();let changed=false;
+ if(c&&c.ready&&c.nextWindow&&c.nextWindow.active){
+  const k=c.w.key,nw=c.nextWindow;
+  if(!nr.windows[k]){nr.windows[k]={key:k,start:c.w.start,label:c.w.label,
+    nextKey:String(c.w.start+900000),nextStart:c.w.start+900000,
+    nextLabel:localWindowLabel(c.w.start+900000),snap:null};changed=true}
+  const win=nr.windows[k];
+  if(!win.snap){win.snap={t:now,bucket:'12-15',minute:+(15-c.mins).toFixed(1),
+    currentSide:c.side,currentConf:+c.conf.toFixed(1),
+    pUp:+nw.pUp.toFixed(1),side:nw.side,conf:+nw.conf.toFixed(1),
+    label:nw.label,grade:nw.grade,level:nw.level,
+    estNextTarget:nw.estNextTarget!=null?+nw.estNextTarget.toFixed(2):null,
+    spot:+c.spot.toFixed(2),causes:nw.causes,unavailable:nw.unavailable,
+    analogN:nw.analog.n,analogPool:nw.analog.pool,
+    analogPUp:nw.analog.pUp!=null?+nw.analog.pUp.toFixed(1):null,
+    scalpAction:nw.scalp.action,scalpMaxAsk:nw.scalp.maxAsk,
+    coverage:+nw.coverage.toFixed(2)};changed=true}}
+ /* Grade vs NEXT window official settlement from the canonical server
+    record feed when it carries that window; device archive settled
+    side is a labeled estimate fallback, upgraded when official lands. */
+ const rec=loadRecord(),official={};
+ const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ for(const rc of recent){if(!rc.settled)continue;
+  const t=rc.window_open_et?Date.parse(rc.window_open_et):NaN;
+  if(isFinite(t))official[String(t)]=rc.settled}
+ for(const key of Object.keys(nr.windows)){const w2=nr.windows[key];
+  if(!w2.snap||w2.nextStart+900000>now)continue;
+  if(w2.graded&&w2.official)continue;
+  const settled=official[w2.nextKey]
+   ||((rec.windows[w2.nextKey]&&rec.windows[w2.nextKey].graded)
+     ?rec.windows[w2.nextKey].settled:null);
+  if(!settled)continue;
+  const isOfficial=!!official[w2.nextKey];
+  if(w2.graded&&!isOfficial)continue;
+  const wasGraded=w2.graded;
+  w2.graded=true;w2.official=isOfficial;w2.settled=settled;
+  w2.gradeSource=isOfficial?'official settlement, next window (server record feed)'
+   :'device archive settled side, next window (estimate)';
+  w2.snap.settledUp=settled==='UP';
+  w2.snap.right=settled===w2.snap.side;
+  w2.snap.actualContinuation=settled===w2.snap.currentSide;
+  if(!wasGraded)nr.graded.push(w2);
+  else{const gi=nr.graded.findIndex(g=>g.key===key);if(gi>=0)nr.graded[gi]=w2}
+  changed=true}
+ const keys=Object.keys(nr.windows).sort();
+ if(keys.length>240){for(const key of keys.slice(0,keys.length-240))
+  if(nr.windows[key].graded)delete nr.windows[key];changed=true}
+ const keys2=Object.keys(nr.windows).sort();
+ if(keys2.length>240){for(const key of keys2.slice(0,keys2.length-240))
+  delete nr.windows[key];changed=true}
+ if(nr.graded.length>240)nr.graded=nr.graded.slice(-240);
+ if(changed)store.set('orbNextRadarV1',nr);
+ return nr}
+function nextRadarEvidence(){
+ const nr=loadNextRadar();
+ const snaps=(nr.graded||[]).map(w=>w.snap).filter(x=>x&&x.settledUp!=null);
+ const pending=Object.values(nr.windows||{}).filter(w=>w.snap&&!w.graded).length;
+ if(!snaps.length)return 'collecting — one minute 12–15 snapshot per window logs locally, grades vs the next window'
+  +(pending?' · '+pending+' pending':'');
+ const brier=snaps.reduce((s,x)=>s+Math.pow(x.pUp/100-(x.settledUp?1:0),2),0)/snaps.length;
+ const right=snaps.filter(x=>x.right).length;
+ const calib=[[0,40],[40,50],[50,60],[60,70],[70,101]].map(([lo,hi])=>{
+  const rows=snaps.filter(x=>x.pUp>=lo&&x.pUp<hi);
+  return rows.length?lo+'–'+Math.min(hi,100)+'% UP: '+rows.filter(x=>x.settledUp).length+'/'+rows.length:null
+ }).filter(Boolean).join(' · ');
+ const cont=snaps.filter(x=>x.label==='Continuation'||x.label==='Reversal');
+ const contTxt=cont.length?' · continuation/reversal label right '
+  +cont.filter(x=>(x.label==='Continuation')===x.actualContinuation).length+'/'+cont.length:'';
+ const officialN=(nr.graded||[]).filter(w=>w.official).length;
+ return snaps.length+' graded next-window snapshots · '+right+'R / '+(snaps.length-right)+'W'
+  +' · Brier '+brier.toFixed(3)+(calib?' · calibration '+calib:'')+contTxt
+  +' · graded vs next-window official settlement where feed carries it ('+officialN
+  +' official), else labeled device estimate · separate, never merged'}
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
  const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
@@ -1456,7 +1723,11 @@ function compute(now){
   weather=weatherCalc(weatherInputs);
   S.weatherCache={key:wxKey,value:weather,inputs:weatherInputs}}
  if(!weatherInputs&&S.weatherCache)weatherInputs=S.weatherCache.inputs;
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,
+ const nextWindow=nextWindowCalc({now,mins,side,conf,spot,target,sig,cs,closes,r,e9,
+  e9Prev:closes.length>=12?ema(closes.slice(0,-3),9):null,e21,vwap,
+  tape:S.tape,tapeT:S.tapeT,depth:S.depth,depthPrev:S.depthPrev,settlement,
+  analogRows:nextAnalogRows()});
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,nextWindow,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -1611,6 +1882,7 @@ function paintRecord(rec,st){
   ['Not recorded','windows never opened here and not in the Space import are not counted'],
   ['📡 Flip Radar + 🎯 Settlement Lens shadow evidence',flipRadarEvidence()],
   ['🌦️ Weather Ensemble shadow evidence',weatherEvidence()],
+  ['⏭️ Next Window Radar shadow evidence',nextRadarEvidence()],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
@@ -1621,7 +1893,8 @@ function paintRecord(rec,st){
  const impN=importedCount(rec);
  $('importnote').textContent=impN?('Includes '+impN+' window'+(impN===1?'':'s')+' imported from The Orb Space on Dec 25, 2026 — results preserved as graded there, gaps stay gaps. The then-current pending window was not imported, so it cannot be double-counted.'):'';
  $('recdots').innerHTML=st.g.slice(-30).map(x=>'<span class="'+(x.right?'dotr':'dotw')+'">●</span>').join('')||'<span class="mut">—</span>';
- setRows('recrows',[['Archive evidence',st.g.length+' graded windows'],['Archive $5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
+ setRows('recrows',[['⏭️ Next Window Radar shadow evidence',nextRadarEvidence()],
+  ['Archive evidence',st.g.length+' graded windows'],['Archive $5 book',st.bookN?sgn$(st.book)+' paper ('+st.bookN+' with ask)':'excluded until ask recorded'],
   ['Archive mean confidence',st.g.length?fmtPct(st.g.reduce((a,x)=>a+x.conf,0)/st.g.length):'—'],['Archive best streak',st.best?st.best+' right':'—']]);
  setRows('recentrows',st.g.slice(-12).reverse().map(x=>[(x.start?localWindowLabel(x.start):x.label)+' · '+x.side+' '+fmtPct(x.conf),
    (x.right?'✅ right':'❌ wrong')+' · settled '+x.settled]));
@@ -1640,8 +1913,13 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('forecast').textContent='End ≈ —';$('cones').textContent='No forecast until the exact target lands.';
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
   if(c.spot)$('spot').textContent=fmt$(c.spot);
+  const np0=$('nextpill');np0.className='';
+  np0.textContent='⏭️ Next Window Radar (shadow) — collecting · waiting for exact target + spot · activates minute 12 · not applied ▾';
+  $('nextdetail').innerHTML='<div>Collecting — no next-window % until the exact target and fresh spot land and the window reaches minute 12. Nothing is guessed.</div>'
+   +'<div style="margin-top:6px">Shadow only: live call, forecast, PAPER call, and canonical server record unchanged. Evidence grades separately vs the next window.</div>';
+  nextRadarTick(c,now);
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
- const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);
+ const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);nextRadarTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
  if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
@@ -1758,6 +2036,42 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
     +' pts · '+DEEP.result.windowLabel+' ('+DEEP.result.trigger+')</div>'
    :'<div><b>1M deep check</b> — tap below, or auto at minute 5/11. Chunked background, progress + cancel.</div>')
   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Deterministic seeded paths; snapshots verify Brier/calibration by minute, regime, and confidence.</div>';
+ /* Next Window Radar shadow pill: next window only, NOT applied */
+ const nw=c.nextWindow,nxp=$('nextpill');
+ if(!nw.active){nxp.className='';
+  nxp.textContent='⏭️ Next Window Radar (shadow) — collecting · activates minute 12 (in '
+   +nw.startsIn.toFixed(1)+'m) · not applied ▾';
+  nxp.setAttribute('aria-label','Next Window Radar shadow collecting. Activates at minute 12, in '
+   +nw.startsIn.toFixed(1)+' minutes. No next-window percentage yet. Shadow only, not applied to the live call. Tap for details.');
+  $('nextdetail').innerHTML='<div><b>Collecting — minute '+(15-c.mins).toFixed(1)+' of 15.</b> Next-window read activates at minute 12; no % is shown or logged before then.</div>'
+   +(nw.estNextTarget!=null?'<div>Estimated next target preview '+fmt$(nw.estNextTarget)
+     +' (Settlement Lens forecast final-60s average — an estimate, it will move; actual next target prints at the open)</div>'
+     :'<div>Estimated next target unavailable — Settlement Lens collecting, not guessed.</div>')
+   +'<div>Analog pool: '+nw.analog.label+'</div>'
+   +'<div>At minute 12 it scores: spot vs est. next target · velocity/acceleration · buyers/sellers + CVD proxy · depth walls/thinning · breakout/rejection wick · EMA slope · exhaustion/mean-reversion stretch · analog next-window outcomes. Unavailable factors score 0 and say so.</div>'
+   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. One snapshot logs in the minute 12–15 bucket and grades vs the next window, separately.</div>'}
+ else{nxp.className='active';
+  nxp.textContent='⏭️ Next Window Radar (shadow): '+nw.side+' '+fmtPct(nw.conf)+' next window · '
+   +nw.label+' · grade '+nw.grade+' · '
+   +(nw.scalp.maxAsk!=null?'scalp watch only if ask ≤ '+nw.scalp.maxAsk+'¢':'no opening scalp — wait')
+   +' · not applied ▾';
+  nxp.setAttribute('aria-label','Next Window Radar shadow. Next window '+nw.side+' '+fmtPct(nw.conf)
+   +', '+nw.label+', grade '+nw.grade+'. '+nw.scalp.action+'. Shadow only, not applied to the live call. Tap for details.');
+  $('nextdetail').innerHTML=
+   '<div><b>Next window '+nw.side+' '+fmtPct(nw.conf)+'</b> · P(UP) '+fmtPct(nw.pUp)
+   +' / P(DOWN) '+fmtPct(100-nw.pUp)+' · <b>'+nw.label+'</b> vs current lean '+c.side
+   +' · '+nw.level+' · grade '+nw.grade+' · factor coverage '+Math.round(nw.coverage*100)+'%</div>'
+   +'<div>Estimated next target '+(nw.estNextTarget!=null?fmt$(nw.estNextTarget)
+     +' (Settlement Lens forecast avg — estimate; actual target prints at the open)':'unavailable — not guessed')
+   +' · spot '+fmt$(c.spot)+' · typical 15m move ≈ $'+nw.spread15.toFixed(0)+'</div>'
+   +'<div><b>Opening scalp (paper): '+nw.scalp.side+' — '+nw.scalp.action+'</b> · '+nw.scalp.guard+'</div>'
+   +(nw.causes.length?'<div>Top causes ranked: '+nw.causes.join(' · ')+'</div>'
+     :'<div>No strong next-window causes — coin-flip territory, certainty not manufactured.</div>')
+   +nw.factors.map(f=>'<div><b>'+f.name+'</b> — '+String(f.detail).replace(/</g,'&lt;')
+     +(f.avail?' · '+(f.pts>=0?'+':'')+f.pts.toFixed(2)+' logit':' · unavailable, scored 0')+'</div>').join('')
+   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Snapshot logged once this window (minute 12–15 bucket); grades vs the next window official settlement where the server feed carries it, else labeled device estimate. Separate evidence, never merged.</div>';
+  if(nw.conf>=62&&!S.nextAnnounced[c.w.key]){S.nextAnnounced[c.w.key]=true;
+   announce('Next Window Radar: next window '+nw.side+' '+fmtPct(nw.conf)+', '+nw.label+'. Shadow only.')}}
  deepMaybeAuto(c);deepPaint();
  if((wx.level==='High'||wx.level==='Severe')&&S.weatherAnnounced[c.w.key]!==wx.level){
   S.weatherAnnounced[c.w.key]=wx.level;
@@ -1805,7 +2119,9 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)'],
   ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)'],
   ['🎯 Settlement Lens (shadow)',c.settlement.level+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(c.settlement.pFlip)+(c.settlement.inFinal?' · '+c.settlement.locked+'/60 locked · '+c.settlement.requiredText:'')+' (not applied)'],
-  ['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' · ensemble '+fmtPct(c.weather.pUp)+' UP · analog '+(c.weather.analog.pUp==null?'collecting':fmtPct(c.weather.analog.pUp)+' UP n='+c.weather.analog.n)+' · 80% settle cone '+fmt$(c.weather.cone80[0])+' – '+fmt$(c.weather.cone80[1])+' (not applied)']]);
+  ['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' · ensemble '+fmtPct(c.weather.pUp)+' UP · analog '+(c.weather.analog.pUp==null?'collecting':fmtPct(c.weather.analog.pUp)+' UP n='+c.weather.analog.n)+' · 80% settle cone '+fmt$(c.weather.cone80[0])+' – '+fmt$(c.weather.cone80[1])+' (not applied)'],
+  ['⏭️ Next Window Radar (shadow)',c.nextWindow.active?(c.nextWindow.side+' '+fmtPct(c.nextWindow.conf)+' next window · '+c.nextWindow.label+' · grade '+c.nextWindow.grade+' · '+c.nextWindow.scalp.action+(c.nextWindow.scalp.maxAsk!=null?' only if ask ≤ '+c.nextWindow.scalp.maxAsk+'¢':'')+' (not applied)')
+    :('collecting · activates minute 12 (in '+c.nextWindow.startsIn.toFixed(1)+'m) · no % yet (not applied)')]]);
  const warns=[];
  if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
@@ -1817,6 +2133,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
  if(c.settlement.level==='High'||c.settlement.level==='Severe')warns.push(['🎯 Settlement Lens (shadow)',c.settlement.level+' · settlement flip '+fmtPct(c.settlement.pFlip)+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' — not applied']);
  if(c.weather.level==='High'||c.weather.level==='Severe')warns.push(['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' regime · integrated flip '+fmtPct(c.weather.integratedFlip)+' · ensemble '+fmtPct(c.weather.pUp)+' UP — not applied']);
+ if(c.nextWindow.active&&c.nextWindow.label==='Reversal'&&c.nextWindow.conf>=62)warns.push(['⏭️ Next Window Radar (shadow)','Reversal read: next window '+c.nextWindow.side+' '+fmtPct(c.nextWindow.conf)+' against current lean '+c.side+(c.nextWindow.causes.length?' · '+c.nextWindow.causes.join(', '):'')+' — not applied']);
  if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  setRows('warnrows',warns.length?warns:[['✅ Clean window','no refusal reasons right now']]);
@@ -1836,6 +2153,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['📡 Flip Radar feeds',(S.depth?'depth live':'depth unavailable')+' · '+(S.deriv?'funding/OI live':'funding/OI unavailable')+(c.flipRadar.unavailable.length?' · unavailable: '+c.flipRadar.unavailable.join(', '):'')],
   ['🎯 Settlement Lens venues',c.settlement.freshCount+'/7 constituents fresh'+(c.settlement.unavailable.length?' · unavailable/stale: '+c.settlement.unavailable.join(', '):'')+' · BRTI approx., not official'],
   ['🌦️ Weather Ensemble',c.weather.totalPaths.toLocaleString()+' live paths + 1M deep check · '+c.weather.assimilation.fresh+'/7 venues assimilated · analog pool '+c.weather.analog.pool+' · bias n='+c.weather.bias.n],
+  ['⏭️ Next Window Radar',c.nextWindow.active?('active · analog n='+c.nextWindow.analog.n+'/'+c.nextWindow.analog.pool+' pairs · coverage '+Math.round(c.nextWindow.coverage*100)+'%'+(c.nextWindow.unavailable.length?' · unavailable: '+c.nextWindow.unavailable.join(', '):''))
+    :('collecting until minute 12 · analog pool '+c.nextWindow.analog.pool+' pairs')],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -1961,6 +2280,8 @@ $('settlepill').onclick=()=>{const d=$('settledetail');const open=d.style.displa
  d.style.display=open?'block':'none';$('settlepill').setAttribute('aria-expanded',open)};
 $('weatherpill').onclick=()=>{const d=$('weatherdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('weatherpill').setAttribute('aria-expanded',open)};
+$('nextpill').onclick=()=>{const d=$('nextdetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('nextpill').setAttribute('aria-expanded',open)};
 $('deepbtn').onclick=()=>{if(S.last&&S.last.ready)deepStart(S.last,'tap');else toast('Wait for live feed')};
 $('deepcancel').onclick=()=>deepCancel();
 $('deepauto').onclick=()=>{DEEP.auto=!DEEP.auto;store.set('orbDeepAuto',DEEP.auto);deepPaint();
@@ -1983,7 +2304,7 @@ $('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed',
  $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
-$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather(),weatherDeepCheck:DEEP.result},null,2)],{type:'application/json'});
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather(),weatherDeepCheck:DEEP.result,nextWindowRadar:loadNextRadar()},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* share card v2 */
