@@ -131,6 +131,10 @@ details .inner{padding:0 16px 16px}
 #nextpill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
 #nextpill.active{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 #nextdetail{display:none;margin-top:10px;text-align:left}
+#datapill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#datapill.active{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#datadetail{display:none;margin-top:10px;text-align:left;overflow-wrap:anywhere}
+#datadetail .digroup{margin-top:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--acc)}
 .deepcheck{margin-top:10px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card2)}
 .deepcheck .deeprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .deepcheck button{flex:1 1 auto;font-weight:800}
@@ -265,6 +269,8 @@ body.sheetopen{overflow:hidden}
   <div id="weatherdetail" class="small"></div>
   <button id="nextpill" aria-expanded="false" aria-controls="nextdetail">⏭️ Next Window Radar (shadow) — collecting · activates minute 12 · not applied</button>
   <div id="nextdetail" class="small"></div>
+  <button id="datapill" aria-expanded="false" aria-controls="datadetail">🛰️ Data Feeds (shadow) — collecting · extra BTC feeds · not applied</button>
+  <div id="datadetail" class="small"></div>
   <div class="deepcheck small" id="deepcheck">
    <div class="deeprow">
     <button id="deepbtn" type="button">🔬 1M deep check</button>
@@ -405,6 +411,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>Settlement Lens (shadow)</b></span><span>Kalshi settles on the average of 60 one-second CF Benchmarks BRTI prints in the final minute vs the exact target — not the closing spot. The Lens forecasts that final-60s average from a constituent-exchange composite (Coinbase, Kraken, Gemini, Bitstamp, Crypto.com, Bullish, LMAX Digital where public feeds answer; unavailable venues labeled, never invented). It is a BRTI approximation, never the official BRTI. In the final minute it estimates locked prints, seconds left, and the exact average the remaining prints must hold to flip. Shadow only; official settlement grades the evidence.</span></div>
   <div><span><b>Weather Ensemble (shadow)</b></span><span>Weather-style forecasting for BTC: nowcasting (1–5 minute flow/velocity), data assimilation (constituent-exchange composite state), 10,000 deterministic ensemble settlement paths live, plus an optional 1,000,000-path deep check (tap, or auto at minute 5/11) run chunked in the background with progress and cancel, across trend / mean-reversion / breakout / flow-shock / liquidation / chop / settlement-average scenarios, analog windows, bias correction, regime models, uncertainty cones, and model weighting by recent scenario Brier. Shadow only — it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots verify by minute, regime, and confidence against official settlement.</span></div>
   <div><span><b>Next Window Radar (shadow)</b></span><span>From minute 12 of the current window, an early read on the <i>next</i> 15-minute window: estimated next target from the Settlement Lens forecast average, spot distance vs that hurdle, velocity/acceleration, buyer/seller imbalance + CVD proxy, order-book walls and wall thinning, breakout/rejection wicks, EMA slope, volatility exhaustion / mean-reversion stretch, and analog next-window outcomes from recorded archive/server windows (sample size labeled). It shows next-window UP/DOWN %, continuation vs reversal vs the current lean, an opening-scalp side with an ask/spread/confirmation guard, grade, and ranked causes. Before minute 12 it honestly shows collecting — no %. Shadow only: it never moves the live %, side, forecast, state, PAPER call, or canonical server record. One snapshot per window (minute 12–15) logs locally and grades against the next window's official settlement from the server record feed where available, else a labeled device estimate; that evidence is separate and never merged into any current-window record. Unavailable factors score 0 and say so.</span></div>
+  <div><span><b>Data Feeds (shadow)</b></span><span>Extra Bitcoin context from public no-key feeds only: Polymarket BTC odds, CME basis (COT positioning unavailable — no no-key feed), Deribit options gamma/max pain/skew/DVOL, liquidation clusters (true heatmap is keyed — realized clusters labeled as proxy), footprint bid/ask aggression, tape/CVD/whale/sweep, anchored VWAP and liquidity pools, Asia/London/New York session ranges, BRTI constituent books, Kalshi book depth, perp funding/open interest/basis/long-short/taker flow, cross-exchange lead/lag, ETH and BTC dominance, gold/oil, macro DXY/yields/equities/calendar, Fear &amp; Greed, social title proxy (Google Trends unavailable), MVRV/active addresses (SOPR unavailable), mempool/pending whales, mining/hashprice/difficulty, and stablecoin dominance/supply (borrow rates, ETF flows, and exchange netflow unavailable — no free live feed). Each factor shows freshness and source; unavailable or stale factors score 0 and say so, never invented, no embedded keys. The standalone context lean is capped 32–68%. Shadow only: it never moves the live %, forecast, state, PAPER call, or canonical server record. One snapshot per window logs locally and grades per-feature Brier/calibration against official settlement where the server feed carries it, else a labeled device estimate — separate evidence, never merged. Its directional pressure and risk scores are also wired as capped shadow factors (≤0.16 logit in Flip Radar, ≤0.10 in Settlement Lens evidence, ≤0.12 in Weather Ensemble, ≤0.14 in Next Window Radar) and logged in those radars' snapshots; when every feed is down the score is neutral/unavailable and contributes exactly 0. Feeds poll in tiers with TTL caching, request dedupe, and stale-while-revalidate so the live view stays fast.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -524,7 +531,7 @@ async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
  S.mkt=ms[0]||null;if(S.mkt)S.mktT=Date.now();
  }catch(e){if(S.mkt&&new Date(S.mkt.close_time)<=Date.now())S.mkt=null}}
 async function refreshAll(){render();
- await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews(),pollDepth(),pollDeriv(),pollVenues()]);render()}
+ await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews(),pollDepth(),pollDeriv(),pollVenues(),pollDataIntel('all')]);render()}
 
 /* ---- Flip Radar shadow feeds: depth/walls + funding/OI ----
    Public, defensive parsing. Failure = unavailable, never guessed.
@@ -771,7 +778,14 @@ function settlementCalc(a){
  const pFlip=clamp(a.side==='UP'?100-pUpSettle:pUpSettle,.5,99.5);
  const level=pFlip>=55?'Severe':pFlip>=40?'High':pFlip>=25?'Watch':'Low';
  const unavailable=rows.filter(r=>r.mid==null).map(r=>r.name+(r.stale?' (stale)':''));
+ /* Data Feeds capped shadow evidence: separate adjusted flip estimate,
+    headline pFlip/forecastAvg unchanged. All-down feeds shift exactly 0. */
+ const df=a.dataFeeds||null;
+ const dfShift=df&&df.coverage>0?clamp(-df.directional*(a.side==='UP'?1:-1)*.10,-.10,.10):0;
+ const dfLogit=Math.log(clamp(pFlip/100,.005,.995)/(1-clamp(pFlip/100,.005,.995)))+dfShift;
+ const pFlipDf=clamp(1/(1+Math.exp(-dfLogit))*100,.5,99.5);
  return{composite,compositeSrc,venues:rows,freshCount:fresh.length,divergence,medSpread,
+  pFlipDf,dfShift,
   depthBid,depthAsk,uncertainty,forecastAvg,sdAvg,pUpSettle,pFlip,level,inFinal,secLeft,
   locked,lockedAvg,missingPast,unknown,requiredAvg,
   requiredText:!inFinal?('final-minute average must finish '+(a.side==='UP'?'below':'at/above')+' '+fmt$(a.target)+' to flip')
@@ -894,6 +908,13 @@ function flipRadarCalc(a){
   +(sl.inFinal?' · '+sl.locked+'/60 prints est. locked · '+sl.secLeft+'s left · '+sl.requiredText:'')
   +' · '+sl.compositeSrc,true);
  else add('Settlement Lens (final-60s avg)',0,.30,'unavailable — not guessed',false);
+ /* 9) Data Feeds directional pressure (capped shadow factor) */
+ const df=a.dataFeeds;
+ if(df&&df.coverage>0)add('Data Feeds pressure (shadow)',toward(df.directional),.16,
+  'directional '+(df.directional>=0?'+':'')+Math.round(df.directional*100)
+  +' · risk '+df.riskScore+'/100 · coverage '+Math.round(df.coverage*100)
+  +'% · capped ≤0.16 logit',true);
+ else add('Data Feeds pressure (shadow)',0,.16,'unavailable — scored 0, never invented',false);
  /* combine: logit shift from live flip anchor, capped */
  const base=clamp(a.flip/100,.02,.98);
  const shift=clamp(F.reduce((x,f)=>x+f.pts,0),-1.1,1.1);
@@ -934,7 +955,12 @@ function flipRadarTick(c,now){if(!c.ready||!c.flipRadar)return;
    settleComposite:c.settlement?+c.settlement.composite.toFixed(2):null,
    settleVenues:c.settlement?c.settlement.freshCount:null,
    settleLocked:c.settlement?c.settlement.locked:null,
-   settleRequiredAvg:c.settlement&&c.settlement.requiredAvg!=null?+c.settlement.requiredAvg.toFixed(2):null};changed=true}}
+   settleRequiredAvg:c.settlement&&c.settlement.requiredAvg!=null?+c.settlement.requiredAvg.toFixed(2):null,
+   settlePFlipDf:c.settlement?+c.settlement.pFlipDf.toFixed(1):null,
+   dfPUp:c.dataFeeds?+c.dataFeeds.pUp.toFixed(1):null,
+   dfDirectional:c.dataFeeds?+c.dataFeeds.directional.toFixed(3):null,
+   dfCoverage:c.dataFeeds?+c.dataFeeds.coverage.toFixed(2):null,
+   dfRisk:c.dataFeeds?c.dataFeeds.riskScore:null};changed=true}}
  /* Grade closed windows against OFFICIAL settlement from the canonical
     server record feed when it carries the window; device archive settled
     side is a labeled estimate fallback, upgraded to official when the
@@ -1158,7 +1184,9 @@ function weatherCalc(a,opts){
  const analogWeight=analog.pUp!=null&&analog.n>=5?Math.min(.25,analog.n/(analog.n+40)):0;
  const blendedPUp=clamp(rawPUp*(1-analogWeight)+(analog.pUp||rawPUp)*analogWeight,.5,99.5);
  const bias=weatherBias({...a,regime});
- const pUp=clamp(weatherSigmoid(weatherLogit(blendedPUp/100)+bias.correction)*100,.5,99.5);
+ const dfShift=a.dataFeeds&&a.dataFeeds.coverage>0
+  ?clamp(a.dataFeeds.directional,-1,1)*.12:0;
+ const pUp=clamp(weatherSigmoid(weatherLogit(blendedPUp/100)+bias.correction+dfShift)*100,.5,99.5);
  const cone50=[weatherQuantile(allSettle,.25),weatherQuantile(allSettle,.75)];
  const cone80=[weatherQuantile(allSettle,.10),weatherQuantile(allSettle,.90)];
  const endCone50=[weatherQuantile(allEnd,.25),weatherQuantile(allEnd,.75)];
@@ -1170,7 +1198,7 @@ function weatherCalc(a,opts){
  const integratedFlip=Math.max(weatherFlip,a.flipRadar?a.flipRadar.pSettle:0,sl.pFlip||0);
  const level=integratedFlip>=55?'Severe':integratedFlip>=40?'High':integratedFlip>=25?'Watch':'Low';
  return{regime,nowcast,assimilation,scenarios,totalPaths,upCount:totalUp,rawPUp,blendedPUp,pUp,weights:weighted.weights,
-  analog,analogWeight,bias,cone50,cone80,endCone50,endCone80,spread80,uncertainty,
+  analog,analogWeight,bias,dataFeedsShift:dfShift,cone50,cone80,endCone50,endCone80,spread80,uncertainty,
   medianSettle:weatherQuantile(allSettle,.5),medianEnd:weatherQuantile(allEnd,.5),
   weatherFlip,integratedFlip,level,
   side:pUp>=50?'UP':'DOWN',conf:Math.max(pUp,100-pUp)}}
@@ -1336,6 +1364,9 @@ function weatherTick(c,now){if(!c.ready||!c.weather)return;
    analogPUp:c.weather.analog.pUp==null?null:+c.weather.analog.pUp.toFixed(1),
    analogN:c.weather.analog.n,bias:+c.weather.bias.correction.toFixed(3),
    cone80:c.weather.cone80.map(v=>+v.toFixed(2)),spread80:+c.weather.spread80.toFixed(2),
+   dfShift:+c.weather.dataFeedsShift.toFixed(3),
+   dfPUp:c.dataFeeds?+c.dataFeeds.pUp.toFixed(1):null,
+   dfCoverage:c.dataFeeds?+c.dataFeeds.coverage.toFixed(2):null,
    scenarios};changed=true}}
  const rec=loadRecord(),official={};
  const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
@@ -1521,6 +1552,13 @@ function nextWindowCalc(a){
  add('Analog next-window outcomes',
   analog.n>=5?clamp((analog.pUp-50)/25,-1,1):0,analogWeight||.22,
   analog.label,analog.n>=5);
+ /* 9) Data Feeds pressure, decayed for the next window (capped) */
+ const df=a.dataFeeds;
+ if(df&&df.coverage>0)add('Data Feeds pressure (shadow)',df.directional*.8,.14,
+  'directional '+(df.directional>=0?'+':'')+Math.round(df.directional*100)
+  +' decayed ×0.8 for next window · risk '+df.riskScore+'/100 · coverage '
+  +Math.round(df.coverage*100)+'% · capped ≤0.14 logit',true);
+ else add('Data Feeds pressure (shadow)',0,.14,'unavailable — scored 0, never invented',false);
  /* combine: logit from 50%, capped — next window earns no certainty */
  const shift=clamp(F.reduce((x,f)=>x+f.pts,0),-1.15,1.15);
  const pUp=clamp(1/(1+Math.exp(-shift))*100,5,95);
@@ -1585,7 +1623,11 @@ function nextRadarTick(c,now){
     analogN:nw.analog.n,analogPool:nw.analog.pool,
     analogPUp:nw.analog.pUp!=null?+nw.analog.pUp.toFixed(1):null,
     scalpAction:nw.scalp.action,scalpMaxAsk:nw.scalp.maxAsk,
-    coverage:+nw.coverage.toFixed(2)};changed=true}}
+    coverage:+nw.coverage.toFixed(2),
+    dfPUp:c.dataFeeds?+c.dataFeeds.pUp.toFixed(1):null,
+    dfDirectional:c.dataFeeds?+c.dataFeeds.directional.toFixed(3):null,
+    dfCoverage:c.dataFeeds?+c.dataFeeds.coverage.toFixed(2):null,
+    dfRisk:c.dataFeeds?c.dataFeeds.riskScore:null};changed=true}}
  /* Grade vs NEXT window official settlement from the canonical server
     record feed when it carries that window; device archive settled
     side is a labeled estimate fallback, upgraded when official lands. */
@@ -1642,6 +1684,899 @@ function nextRadarEvidence(){
   +' · Brier '+brier.toFixed(3)+(calib?' · calibration '+calib:'')+contTxt
   +' · graded vs next-window official settlement where feed carries it ('+officialN
   +' official), else labeled device estimate · separate, never merged'}
+/* ---- Data Intelligence SHADOW: extra Bitcoin feeds, display only ----
+   Public no-key feeds only; no embedded keys, nothing invented.
+   Unavailable/stale factors are labeled and scored 0. This layer never
+   moves the Orb %, forecast, state, PAPER call, or canonical server
+   settlement record. Smarter/faster plumbing: per-feed TTL cache,
+   in-flight request dedupe, stale-while-revalidate, negative caching,
+   tiered polling with in-flight guards, incremental tape aggregation,
+   chunked options aggregation, and a cached factor calculation keyed
+   on feed version + spot bucket so the 250ms render loop stays cheap.
+   One snapshot per window logs locally; per-feature Brier/calibration
+   evidence grades against official settlement where the server feed
+   carries it, else a labeled device estimate. Separate, never merged. */
+const DI={data:{},errs:{},ver:0,cache:new Map(),inflight:new Map(),
+ stats:{hits:0,dedup:0,fetch:0,err:0,swr:0},tierBusy:{},
+ tapeSeen:new Set(),tapeEvents:[],calcCache:null,paintSig:'',askHist:[]};
+function diSet(key,val,src){DI.data[key]={v:val,t:Date.now(),src:src||key};DI.ver++}
+function diErr(key,e){DI.errs[key]={t:Date.now(),m:String(e&&e.message||e||'unavailable').slice(0,80)}}
+function diFetch(key,url,ttlMs,ms){
+ const now=Date.now(),hit=DI.cache.get(key);
+ if(hit&&hit.data!==undefined&&now-hit.t<ttlMs){DI.stats.hits++;return Promise.resolve(hit.data)}
+ if(hit&&hit.errUntil&&now<hit.errUntil&&hit.data===undefined)
+  return Promise.reject(new Error('negative-cached unavailable'));
+ const start=()=>{
+  if(DI.inflight.has(key)){DI.stats.dedup++;return DI.inflight.get(key)}
+  DI.stats.fetch++;
+  const p=(async()=>{const c=new AbortController();const id=setTimeout(()=>c.abort(),ms||8000);
+   try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+   finally{clearTimeout(id)}})()
+   .then(d=>{DI.cache.set(key,{data:d,t:Date.now()});DI.inflight.delete(key);return d})
+   .catch(e=>{DI.stats.err++;DI.inflight.delete(key);
+    const prev=DI.cache.get(key);
+    DI.cache.set(key,{data:prev?prev.data:undefined,t:prev?prev.t:0,errUntil:Date.now()+60000});
+    throw e});
+  DI.inflight.set(key,p);return p};
+ if(hit&&hit.data!==undefined){ /* stale-while-revalidate */
+  DI.stats.swr++;start().catch(()=>{});return Promise.resolve(hit.data)}
+ return start()}
+function diYield(){return new Promise(r=>{if(window.requestIdleCallback)
+ requestIdleCallback(()=>r(),{timeout:120});else setTimeout(r,0)})}
+async function diChunked(items,size,fn){for(let i=0;i<items.length;i+=size){
+ const end=Math.min(items.length,i+size);
+ for(let j=i;j<end;j++)fn(items[j],j);
+ if(end<items.length)await diYield()}}
+/* ---- fast tier (~20s): prediction markets, perps, footprint, depth ---- */
+async function diPollFast(){
+ const jobs=[];
+ /* Polymarket BTC 15m up/down odds (public Gamma API, no key) */
+ const wStart=Math.floor(Date.now()/900000)*900;
+ jobs.push(diFetch('poly','https://gamma-api.polymarket.com/events?slug=btc-updown-15m-'+wStart,15000,7000)
+  .then(d=>{const ev=Array.isArray(d)?d[0]:d;const m=ev&&ev.markets&&ev.markets[0];
+   if(!m)throw new Error('no matching market');
+   const outs=typeof m.outcomes==='string'?JSON.parse(m.outcomes):m.outcomes;
+   const prices=typeof m.outcomePrices==='string'?JSON.parse(m.outcomePrices):m.outcomePrices;
+   const ui=(outs||[]).findIndex(o=>/up/i.test(String(o)));
+   const up=ui>=0?parseFloat(prices[ui]):NaN;
+   if(!isFinite(up))throw new Error('no up price');
+   diSet('poly',{up:up*100,question:String(m.question||ev.title||'BTC up/down 15m'),
+    volume:parseFloat(m.volume24hr||m.volume||0)||null},'Polymarket Gamma')})
+  .catch(e=>diErr('poly',e)));
+ /* Kalshi book via the existing market-feed worker (same origin rules
+    as the exact target; direct Kalshi API is CORS-blocked in browsers).
+    Depth / imbalance / largest level / spread / taker flow / ask move. */
+ const ticker=S.mkt&&(S.mkt.ticker||S.mkt.market_ticker);
+ const yesAsk=parseFloat(S.mkt&&S.mkt.yes_ask_dollars||0);
+ if(yesAsk>0){DI.askHist=DI.askHist.filter(h=>Date.now()-h.t<900000);
+  if(!DI.askHist.length||Date.now()-DI.askHist[DI.askHist.length-1].t>=20000)
+   DI.askHist.push({t:Date.now(),yesAsk})}
+ if(ticker&&S.feed){const base=S.feed.replace(/\/$/,'');
+  jobs.push(Promise.allSettled([
+   diFetch('kalshiDepth',base+'/orderbook?ticker='+encodeURIComponent(ticker),15000,7000),
+   diFetch('kalshiTrades',base+'/trades?ticker='+encodeURIComponent(ticker),15000,7000)])
+  .then(([bk,tr])=>{const out={ticker,askHist:DI.askHist.slice()};
+   if(bk.status==='fulfilled'){const ob=bk.value.orderbook_fp||bk.value.orderbook||{};
+    const norm=rows=>(Array.isArray(rows)?rows:[]).map(r=>{
+     let px=parseFloat(Array.isArray(r)?r[0]:(r.price_dollars??r.price));
+     const ct=parseFloat(Array.isArray(r)?r[1]:(r.count_fp??r.count??r.quantity));
+     if(px>1.5)px/=100;return[px,ct]})
+     .filter(r=>isFinite(r[0])&&isFinite(r[1])&&r[0]>0&&r[0]<1&&r[1]>0);
+    const yes=norm(ob.yes_dollars||ob.yes),no=norm(ob.no_dollars||ob.no);
+    out.yes=yes.reduce((a,r)=>a+r[1],0);out.no=no.reduce((a,r)=>a+r[1],0);
+    out.largest=Math.max(0,...yes.map(r=>r[1]),...no.map(r=>r[1]));
+    out.bestYesBid=yes.length?Math.max(...yes.map(r=>r[0])):null;
+    out.bestNoBid=no.length?Math.max(...no.map(r=>r[0])):null}
+   if(tr.status==='fulfilled'){let ty=0,tn=0;const rows=tr.value.trades||[];
+    for(const r of rows){const ct=parseFloat(r.count_fp??r.count)||0;
+     if(r.taker_side==='yes')ty+=ct;else if(r.taker_side==='no')tn+=ct}
+    out.takerYes=ty;out.takerNo=tn;out.tradeN=rows.length}
+   const m=S.mkt||{};
+   out.yesAsk=parseFloat(m.yes_ask_dollars||0)||null;
+   out.yesBid=parseFloat(m.yes_bid_dollars||0)||null;
+   out.noAsk=parseFloat(m.no_ask_dollars||0)||null;
+   out.volume=parseFloat(m.volume_fp??m.volume)||null;
+   out.openInterest=parseFloat(m.open_interest_fp??m.open_interest)||null;
+   if((out.yes+out.no)>0||out.tradeN)diSet('kalshiDepth',out,'Kalshi book via market-feed worker');
+   else diErr('kalshiDepth',new Error('empty book shape'))}))}
+ else diErr('kalshiDepth',new Error('no ticker/market feed yet'));
+ /* OKX perp basis / long-short / taker flow (public, no key) */
+ jobs.push(Promise.allSettled([
+   diFetch('okxMark','https://www.okx.com/api/v5/public/mark-price?instType=SWAP&instId=BTC-USDT-SWAP',20000,7000),
+   diFetch('okxIndex','https://www.okx.com/api/v5/public/index-tickers?instId=BTC-USDT',20000,7000),
+   diFetch('okxLS','https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=BTC&period=5m',60000,7000),
+   diFetch('okxTaker','https://www.okx.com/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=5m',60000,7000)])
+  .then(([mk,ix,ls,tk])=>{const out={};
+   if(mk.status==='fulfilled')out.mark=parseFloat(((mk.value.data||[])[0]||{}).markPx);
+   if(ix.status==='fulfilled')out.index=parseFloat(((ix.value.data||[])[0]||{}).idxPx);
+   if(ls.status==='fulfilled'){const row=(ls.value.data||[])[0];out.lsRatio=row?parseFloat(row[1]):NaN}
+   if(tk.status==='fulfilled'){const row=(tk.value.data||[])[0];
+    if(row){out.takerSell=parseFloat(row[1]);out.takerBuy=parseFloat(row[2])}}
+   for(const k of Object.keys(out))if(!isFinite(out[k]))delete out[k];
+   if(Object.keys(out).length)diSet('perp',out,'OKX public');
+   else diErr('perp',new Error('no perp fields answered'))}));
+ /* Binance perp cross-check (may be region-blocked: labeled, not guessed) */
+ jobs.push(Promise.allSettled([
+   diFetch('bnPrem','https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT',30000,7000),
+   diFetch('bnOI','https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT',30000,7000),
+   diFetch('bnLS','https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=1',60000,7000)])
+  .then(([pr,oi,ls])=>{const out={};
+   if(pr.status==='fulfilled'){out.mark=parseFloat(pr.value.markPrice);
+    out.index=parseFloat(pr.value.indexPrice);out.funding=parseFloat(pr.value.lastFundingRate)}
+   if(oi.status==='fulfilled')out.oi=parseFloat(oi.value.openInterest);
+   if(ls.status==='fulfilled'&&Array.isArray(ls.value)&&ls.value[0])
+    out.lsRatio=parseFloat(ls.value[0].longShortRatio);
+   for(const k of Object.keys(out))if(!isFinite(out[k]))delete out[k];
+   if(Object.keys(out).length)diSet('binancePerp',out,'Binance futures public');
+   else diErr('binancePerp',new Error('unavailable from this network'))}));
+ /* Footprint / CVD / whale / sweep: Coinbase tape, incremental by trade id */
+ jobs.push(diFetch('cbTape','https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000',12000,8000)
+  .then(rows=>{if(!Array.isArray(rows)||!rows.length)throw new Error('empty tape');
+   let added=0;
+   for(const r of rows){const id=r.trade_id;if(id!=null&&DI.tapeSeen.has(id))continue;
+    if(id!=null)DI.tapeSeen.add(id);
+    const px=parseFloat(r.price),sz=parseFloat(r.size),t=Date.parse(r.time);
+    if(!isFinite(px)||!isFinite(sz)||!isFinite(t))continue;
+    /* Coinbase side is the maker side: side=sell means taker bought */
+    DI.tapeEvents.push({t,px,sz,buy:r.side==='sell'});added++}
+   if(DI.tapeSeen.size>6000)DI.tapeSeen=new Set([...DI.tapeSeen].slice(-3000));
+   const cutoff=Date.now()-900000;
+   DI.tapeEvents=DI.tapeEvents.filter(e=>e.t>=cutoff).slice(-3000);
+   let buy=0,sell=0,whaleBuy=0,whaleSell=0,large=0;
+   const buckets={};
+   for(const e of DI.tapeEvents){const usd=e.px*e.sz;
+    if(e.buy)buy+=e.sz;else sell+=e.sz;
+    if(e.sz>=0.5){large++;if(e.buy)whaleBuy+=usd;else whaleSell+=usd}
+    const b=Math.round(e.px/25)*25;const bk=buckets[b]||(buckets[b]={buy:0,sell:0});
+    if(e.buy)bk.buy+=e.sz;else bk.sell+=e.sz}
+   const ev=[...DI.tapeEvents].sort((a,b)=>a.t-b.t);let sweeps=0;
+   for(let i=2;i<ev.length;i++){const a=ev[i-2],b=ev[i-1],c=ev[i];
+    if(c.t-a.t<=2000&&a.buy===b.buy&&b.buy===c.buy&&a.sz+b.sz+c.sz>=0.3)sweeps++}
+   const top=Object.keys(buckets).map(k=>({px:+k,...buckets[k]}))
+    .sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)).slice(0,3);
+   if(buy+sell>0)diSet('footprint',{buy,sell,cvd:buy-sell,n:DI.tapeEvents.length,
+    whaleBuy,whaleSell,large,sweeps,top,added},'Coinbase tape (incremental)');
+   else throw new Error('no tape volume')})
+  .catch(e=>diErr('footprint',e)));
+ await Promise.allSettled(jobs)}
+/* ---- medium tier (~75s): options, macro, dominance, books, sessions ---- */
+async function diPollMed(){
+ const jobs=[];
+ /* Deribit options: max pain, gamma approx, skew, expiry (public, no key) */
+ jobs.push(diFetch('deribitOpt',
+   'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option',90000,10000)
+  .then(async d=>{const rows=(d&&d.result)||[];
+   if(!rows.length)throw new Error('empty options summary');
+   const now=Date.now();let spot=null;const parsed=[];
+   await diChunked(rows,250,r=>{const m=/^BTC-(\d{1,2}[A-Z]{3}\d{2})-(\d+(?:\.\d+)?)-([CP])$/
+     .exec(r.instrument_name||'');if(!m)return;
+    const exp=Date.parse(m[1].replace(/(\d{1,2})([A-Z]{3})(\d{2})/,'$1 $2 20$3')+' 08:00 UTC');
+    const oi=parseFloat(r.open_interest),iv=parseFloat(r.mark_iv);
+    if(r.underlying_price)spot=parseFloat(r.underlying_price);
+    if(isFinite(exp)&&isFinite(oi))parsed.push({exp,k:parseFloat(m[2]),
+     type:m[3],oi,iv:isFinite(iv)?iv:null})});
+   if(!parsed.length||!spot)throw new Error('no parseable options');
+   const expiries=[...new Set(parsed.map(p=>p.exp))].filter(e=>e>now).sort((a,b)=>a-b);
+   const near=expiries[0];
+   const nearRows=parsed.filter(p=>p.exp===near);
+   const strikes=[...new Set(nearRows.map(p=>p.k))].sort((a,b)=>a-b);
+   let maxPain=null,bestPain=Infinity;
+   await diChunked(strikes,40,k=>{let pain=0;
+    for(const p of nearRows)pain+=p.oi*(p.type==='C'?Math.max(0,k-p.k):Math.max(0,p.k-k));
+    if(pain<bestPain){bestPain=pain;maxPain=k}});
+   let gex=0,gexN=0;const pdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+   await diChunked(parsed.filter(p=>p.exp-now<30*86400000&&p.iv),250,p=>{
+    const T=Math.max((p.exp-now)/31557600000,1/365),sig=p.iv/100;
+    if(!(sig>0))return;
+    const d1=(Math.log(spot/p.k)+0.5*sig*sig*T)/(sig*Math.sqrt(T));
+    const gamma=pdf(d1)/(spot*sig*Math.sqrt(T));
+    gex+=(p.type==='C'?1:-1)*gamma*p.oi*spot*spot*0.01;gexN++});
+   const ivNear=(type,money)=>{let best=null,bd=1e9;
+    for(const p of nearRows){if(p.type!==type||!p.iv)continue;
+     const dd=Math.abs(p.k/spot-money);if(dd<bd){bd=dd;best=p}}
+    return best?best.iv:null};
+   const putIv=ivNear('P',0.9),callIv=ivNear('C',1.1),atmIv=ivNear('C',1);
+   diSet('options',{spot,maxPain,expiry:near,gex,gexN,putIv,callIv,atmIv,
+    skew:(putIv!=null&&callIv!=null)?putIv-callIv:null,
+    oi:nearRows.reduce((a,p)=>a+p.oi,0)},'Deribit public options')})
+  .catch(e=>diErr('options',e)));
+ jobs.push(diFetch('dvol','https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC'
+   +'&start_timestamp='+(Date.now()-7*86400000)+'&end_timestamp='+Date.now()+'&resolution=3600',300000,9000)
+  .then(d=>{const rows=((d&&d.result)||{}).data||[];
+   const closes=rows.map(r=>parseFloat(r[4])).filter(isFinite);
+   if(closes.length<2)throw new Error('no DVOL rows');
+   diSet('dvol',{now:closes[closes.length-1],prev:closes[closes.length-2],
+    weekAgo:closes[0]},'Deribit DVOL')})
+  .catch(e=>diErr('dvol',e)));
+ /* Macro / cross-asset via Yahoo chart (public; blocked = labeled) */
+ jobs.push((async()=>{const syms={dxy:'DX-Y.NYB',tnx:'^TNX',spx:'^GSPC',ndx:'^IXIC',
+    gold:'GC=F',oil:'CL=F',cmeBtc:'BTC=F',eth:'ETH-USD'};
+   const out={};
+   await diChunked(Object.keys(syms),3,()=>{});
+   for(const name of Object.keys(syms)){
+    try{const d=await diFetch('yahoo:'+name,'https://query1.finance.yahoo.com/v8/finance/chart/'
+      +encodeURIComponent(syms[name])+'?range=5d&interval=15m',120000,8000);
+     const res=d&&d.chart&&d.chart.result&&d.chart.result[0];
+     const closes=(((res||{}).indicators||{}).quote||[{}])[0].close||[];
+     const clean=closes.filter(v=>v!=null&&isFinite(v));
+     const px=res&&res.meta?parseFloat(res.meta.regularMarketPrice):NaN;
+     if(isFinite(px)&&clean.length>4)out[name]={px,
+      chg1h:(px/clean[Math.max(0,clean.length-5)]-1)*100,
+      chgDay:(px/clean[Math.max(0,clean.length-27)]-1)*100};
+    }catch(e){}}
+   if(Object.keys(out).length)diSet('macro',out,'Yahoo Finance chart');
+   else diErr('macro',new Error('macro feed unavailable from this network'))})());
+ /* Dominance + ETH/BTC via CoinGecko global (public, rate-limited) */
+ jobs.push(diFetch('cgGlobal','https://api.coingecko.com/api/v3/global',180000,9000)
+  .then(d=>{const g=d&&d.data;if(!g)throw new Error('no global data');
+   const pct=g.market_cap_percentage||{};
+   diSet('dominance',{btc:pct.btc,eth:pct.eth,usdt:pct.usdt,usdc:pct.usdc,
+    mcapChg24h:g.market_cap_change_percentage_24h_usd},'CoinGecko global')})
+  .catch(e=>diErr('dominance',e)));
+ /* BRTI constituent books beyond Coinbase/Bullish depth (public) */
+ jobs.push(Promise.allSettled([
+   diFetch('krBook','https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=100',30000,7000),
+   diFetch('gmBook','https://api.gemini.com/v1/book/btcusd',30000,7000),
+   diFetch('bsBook','https://www.bitstamp.net/api/v2/order_book/btcusd/',30000,7000),
+   diFetch('ccBook','https://api.crypto.com/exchange/v1/public/get-book?instrument_name=BTC_USD&depth=50',30000,7000)])
+  .then(([kr,gm,bs,cc])=>{const books={};const spot=S.spot||0;
+   const depth=(bids,asks,get)=>{let b=0,a=0,bw=0,aw=0,bb=null,ba=null;
+    for(const r of bids||[]){const[px,sz]=get(r);if(!isFinite(px)||!isFinite(sz))continue;
+     if(bb==null||px>bb)bb=px;
+     if(spot&&spot-px<=75&&px<=spot){b+=sz;if(sz>bw)bw=sz}}
+    for(const r of asks||[]){const[px,sz]=get(r);if(!isFinite(px)||!isFinite(sz))continue;
+     if(ba==null||px<ba)ba=px;
+     if(spot&&px-spot<=75&&px>=spot){a+=sz;if(sz>aw)aw=sz}}
+    return(b+a)>0?{bid:b,ask:a,bidWall:bw,askWall:aw,
+     spread:(bb!=null&&ba!=null&&ba>=bb)?ba-bb:null}:null};
+   if(kr.status==='fulfilled'){const r=Object.values(kr.value.result||{})[0]||{};
+    const d=depth(r.bids,r.asks,x=>[parseFloat(x[0]),parseFloat(x[1])]);if(d)books.Kraken=d}
+   if(gm.status==='fulfilled'){const d=depth(gm.value.bids,gm.value.asks,
+    x=>[parseFloat(x.price),parseFloat(x.amount)]);if(d)books.Gemini=d}
+   if(bs.status==='fulfilled'){const d=depth(bs.value.bids,bs.value.asks,
+    x=>[parseFloat(x[0]),parseFloat(x[1])]);if(d)books.Bitstamp=d}
+   if(cc.status==='fulfilled'){const r=((cc.value.result||{}).data||[])[0]||{};
+    const d=depth(r.bids,r.asks,x=>[parseFloat(x[0]),parseFloat(x[1])]);
+    if(d)books['Crypto.com']=d}
+   if(Object.keys(books).length)diSet('books',books,'constituent public books');
+   else diErr('books',new Error('constituent books unavailable'))}));
+ /* Session ranges: 15m candles for Asia / London / New York (UTC anchors) */
+ jobs.push(diFetch('cbCandles15','https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',300000,8000)
+  .then(rows=>{if(!Array.isArray(rows)||!rows.length)throw new Error('no candles');
+   const cs=rows.map(r=>({t:r[0]*1000,l:r[1],h:r[2],o:r[3],c:r[4],v:r[5]}))
+    .sort((a,b)=>a.t-b.t);
+   diSet('sessions',cs,'Coinbase 15m candles')})
+  .catch(e=>diErr('sessions',e)));
+ await Promise.allSettled(jobs)}
+/* ---- slow tier (~10m): on-chain, mining, stablecoins, social ---- */
+async function diPollSlow(){
+ const jobs=[];
+ jobs.push(Promise.allSettled([
+   diFetch('mempool','https://mempool.space/api/mempool',300000,9000),
+   diFetch('fees','https://mempool.space/api/v1/fees/recommended',300000,9000),
+   diFetch('diffAdj','https://mempool.space/api/v1/difficulty-adjustment',600000,9000),
+   diFetch('hashrate','https://mempool.space/api/v1/mining/hashrate/3d',600000,9000),
+   diFetch('recentTx','https://mempool.space/api/mempool/recent',300000,9000)])
+  .then(([mp,fe,da,hr,rt])=>{const out={};
+   if(mp.status==='fulfilled')out.mempool={count:mp.value.count,
+    vsize:mp.value.vsize,totalFee:mp.value.total_fee};
+   if(fe.status==='fulfilled')out.fees=fe.value;
+   if(da.status==='fulfilled')out.difficulty=da.value;
+   if(hr.status==='fulfilled')out.mining={hashrate:hr.value.currentHashrate,
+    difficulty:hr.value.currentDifficulty};
+   if(rt.status==='fulfilled'&&Array.isArray(rt.value))
+    out.pendingWhales=rt.value.filter(x=>x.value>=1e8).length;
+   if(Object.keys(out).length)diSet('onchain',out,'mempool.space public');
+   else diErr('onchain',new Error('mempool.space unavailable'))}));
+ /* CoinMetrics community (no key): active addresses + MVRV. SOPR has no
+    free no-key browser feed here: labeled unavailable, scored 0. */
+ jobs.push(diFetch('coinmetrics','https://community-api.coinmetrics.io/v4/timeseries/asset-metrics'
+   +'?assets=btc&metrics=AdrActCnt,CapMVRVCur&frequency=1d&page_size=30',1800000,10000)
+  .then(d=>{const rows=(d&&d.data)||[];if(rows.length<2)throw new Error('no rows');
+   const last=rows[rows.length-1],week=rows[Math.max(0,rows.length-8)];
+   diSet('coinmetrics',{active:parseFloat(last.AdrActCnt),
+    activeWeekAgo:parseFloat(week.AdrActCnt),mvrv:parseFloat(last.CapMVRVCur),
+    mvrvWeekAgo:parseFloat(week.CapMVRVCur),asOf:last.time},
+    'CoinMetrics community')})
+  .catch(e=>diErr('coinmetrics',e)));
+ /* Stablecoin supply (DefiLlama public). Borrow rates: no lightweight
+    no-key feed wired; labeled unavailable in the factor, scored 0. */
+ jobs.push(diFetch('stableSupply','https://stablecoins.llama.fi/stablecoincharts/all',1800000,12000)
+  .then(rows=>{if(!Array.isArray(rows)||rows.length<8)throw new Error('no rows');
+   const val=r=>{const t=r.totalCirculatingUSD||{};
+    return parseFloat(t.peggedUSD!=null?t.peggedUSD:Object.values(t)[0])};
+   const last=val(rows[rows.length-1]),week=val(rows[rows.length-8]);
+   if(!isFinite(last))throw new Error('no supply value');
+   diSet('stableSupply',{total:last,weekAgo:isFinite(week)?week:null},
+    'DefiLlama stablecoins')})
+  .catch(e=>diErr('stableSupply',e)));
+ /* Social proxy: Reddit r/Bitcoin hot titles (public JSON; often blocked).
+    Google Trends has no no-key browser feed: labeled unavailable. */
+ jobs.push(diFetch('reddit','https://www.reddit.com/r/Bitcoin/hot.json?limit=25',900000,9000)
+  .then(d=>{const kids=((d&&d.data)||{}).children||[];
+   if(!kids.length)throw new Error('no posts');
+   let pos=0,neg=0;
+   for(const k of kids){const title=String((k.data||{}).title||'').toLowerCase();
+    if(/bull|rally|surge|ath|record|buy|adoption|etf inflow/.test(title))pos++;
+    if(/crash|bear|dump|sell|hack|ban|fraud|collapse/.test(title))neg++}
+   diSet('social',{pos,neg,n:kids.length},'Reddit r/Bitcoin titles (proxy)')})
+  .catch(e=>diErr('social',e)));
+ await Promise.allSettled(jobs)}
+async function pollDataIntel(tier){
+ const run=async(name,fn)=>{if(DI.tierBusy[name])return;DI.tierBusy[name]=true;
+  try{await fn()}catch(e){}DI.tierBusy[name]=false;render()};
+ if(tier==='fast')return run('fast',diPollFast);
+ if(tier==='med')return run('med',diPollMed);
+ if(tier==='slow')return run('slow',diPollSlow);
+ await Promise.allSettled([run('fast',diPollFast),run('med',diPollMed),
+  run('slow',diPollSlow)])}
+/* DATA-INTEL-CALC-START (pure given inputs; stub-tested) */
+function diCalc(a){
+ const now=a.now,data=a.data||{};
+ const entry=(key,maxAgeS)=>{const e=data[key];if(!e||e.v==null)return null;
+  const age=(now-e.t)/1000;return age<=maxAgeS?{v:e.v,age,src:e.src}:null};
+ const staleNote=key=>data[key]?'stale — scored 0, not guessed'
+  :'unavailable — no public no-key feed answered; scored 0, never invented';
+ const f$ =v=>v==null||!isFinite(v)?'—':'$'+Math.round(v).toLocaleString('en-US');
+ const pc=(v,d)=>v==null||!isFinite(v)?'—':(v>=0?'+':'')+v.toFixed(d==null?2:d)+'%';
+ const factors=[];
+ const add=(id,group,name,w,score,detail,avail,age,src)=>factors.push(
+  {id,group,name,w,score:avail?clamp(score,-1,1):0,detail,avail:!!avail,
+   age:age==null?null:Math.round(age),src:src||null});
+ /* Prediction markets */
+ {const e=entry('poly',180);
+  if(e)add('polymarket','Prediction markets','Polymarket BTC 15m odds',.9,
+   clamp((e.v.up-50)/22,-1,1),
+   'Polymarket UP '+e.v.up.toFixed(1)+'%'+(e.v.volume?' · 24h vol $'
+    +Math.round(e.v.volume).toLocaleString():'')+' · separate venue, own settlement',
+   true,e.age,e.src);
+  else add('polymarket','Prediction markets','Polymarket BTC 15m odds',.9,0,
+   staleNote('poly'),false,null,null)}
+ {const e=entry('kalshiDepth',180);
+  if(e&&(e.v.yes+e.v.no)>0){const v=e.v,imb=(v.yes-v.no)/(v.yes+v.no);
+   let score=clamp(imb*1.4,-1,1)*.55;const bits=[
+    'YES depth '+Math.round(v.yes).toLocaleString()+' vs NO '
+    +Math.round(v.no).toLocaleString()+' contracts · imbalance '
+    +(imb>=0?'+':'')+Math.round(imb*100)+'%'];
+   if(v.largest)bits.push('largest level '+Math.round(v.largest).toLocaleString()+' contracts');
+   if(v.yesAsk>0)bits.push('YES ask '+Math.round(v.yesAsk*100)+'¢'
+    +(v.yesBid>0?' / bid '+Math.round(v.yesBid*100)+'¢ · spread '
+      +Math.round((v.yesAsk-v.yesBid)*100)+'¢':'')
+    +(v.noAsk>0?' · NO ask '+Math.round(v.noAsk*100)+'¢':''));
+   if(v.tradeN&&(v.takerYes+v.takerNo)>0){const ti=(v.takerYes-v.takerNo)/(v.takerYes+v.takerNo);
+    score+=clamp(ti*1.4,-1,1)*.3;
+    bits.push('recent takers YES '+Math.round(v.takerYes).toLocaleString()
+     +' vs NO '+Math.round(v.takerNo).toLocaleString()+' ('+v.tradeN+' trades)')}
+   const hist=v.askHist||[],old=hist.filter(h=>now-h.t>=60000).pop()||hist[0];
+   if(old&&v.yesAsk>0&&now-old.t>=30000){const mv=(v.yesAsk-old.yesAsk)*100;
+    score+=clamp(mv/12,-1,1)*.3;
+    bits.push('YES ask '+(mv>=0?'+':'')+mv.toFixed(1)+'¢ over '
+     +(Math.round((now-old.t)/6000)/10)+'m')}
+   else bits.push('ask movement collecting');
+   if(v.volume)bits.push('volume '+Math.round(v.volume).toLocaleString()
+    +(v.openInterest?' · open interest '+Math.round(v.openInterest).toLocaleString():''));
+   add('kalshiDepth','Prediction markets','Kalshi book depth / imbalance / ask move',.7,
+    score,bits.join(' · '),true,e.age,e.src)}
+  else add('kalshiDepth','Prediction markets','Kalshi book depth / imbalance / ask move',.7,0,
+   staleNote('kalshiDepth')+(a.mktUp!=null?' · ask-implied UP '+a.mktUp.toFixed(1)
+    +'% shown in Forecast vs market':''),false,null,null)}
+ /* Derivatives */
+ {const d=a.deriv;
+  if(d&&(d.funding!=null||d.oi!=null)){let s=0;const bits=[];
+   if(d.funding!=null){s+=clamp(-d.funding/0.0005,-1,1)*.5;
+    bits.push('OKX funding '+(d.funding*100).toFixed(4)+'% (crowded side fades)')}
+   if(d.oi!=null&&d.oiPrev){const ch=(d.oi/d.oiPrev-1)*100;
+    s+=clamp(ch/2,-1,1)*.5;bits.push('OI '+pc(ch)+' since last change')}
+   else if(d.oi!=null)bits.push('OI '+Math.round(d.oi).toLocaleString()+' BTC');
+   add('fundingOi','Derivatives','Perp funding / open interest',.6,s,
+    bits.join(' · '),true,(now-d.t)/1000,'OKX public')}
+  else add('fundingOi','Derivatives','Perp funding / open interest',.6,0,
+   'unavailable — scored 0',false,null,null)}
+ {const e=entry('perp',300),b=entry('binancePerp',300);
+  if(e||b){let s=0,n=0;const bits=[];
+   const use=(v,label)=>{if(v.mark&&v.index){const basis=(v.mark/v.index-1)*100;
+     s+=clamp(basis/0.08,-1,1);n++;bits.push(label+' basis '+pc(basis,3))}
+    if(v.lsRatio){s+=clamp(-(v.lsRatio-1)/0.6,-1,1)*.7;n+=.7;
+     bits.push(label+' long/short accounts '+v.lsRatio.toFixed(2)+' (crowding fades)')}
+    if(v.takerBuy!=null&&v.takerSell!=null&&(v.takerBuy+v.takerSell)>0){
+     const imb=(v.takerBuy-v.takerSell)/(v.takerBuy+v.takerSell);
+     s+=clamp(imb*2,-1,1);n++;bits.push(label+' taker flow '
+      +Math.round((imb+1)*50)+'% buy')}};
+   if(e)use(e.v,'OKX');if(b)use(b.v,'Binance');
+   add('perpBasisLs','Derivatives','Perp basis / long-short / taker flow',.7,
+    n?s/n:0,bits.join(' · ')||'fields empty',n>0,
+    e?e.age:b.age,(e?e.src:'')+(b?' + '+b.src:''))}
+  else add('perpBasisLs','Derivatives','Perp basis / long-short / taker flow',.7,0,
+   staleNote('perp'),false,null,null)}
+ {const liq=a.news&&a.news.liq;
+  if(liq&&!liq.stale){const imb=liq.total?(liq.short-liq.long)/liq.total:0;
+   add('liqClusters','Derivatives','Liquidation clusters (heatmap proxy)',.6,
+    clamp(imb*1.2,-1,1),'OKX 1h liquidations $'+Math.round(liq.total).toLocaleString()
+    +' · longs $'+Math.round(liq.long).toLocaleString()+' / shorts $'
+    +Math.round(liq.short).toLocaleString()
+    +' · true heatmap needs a keyed feed — this is realized clusters only',
+    true,null,'OKX liquidations')}
+  else add('liqClusters','Derivatives','Liquidation clusters (heatmap proxy)',.6,0,
+   'unavailable/stale — true heatmap is keyed; scored 0',false,null,null)}
+ {const e=entry('options',900);
+  if(e){const v=e.v;let s=0;const bits=[];
+   if(v.maxPain&&a.spot){s+=clamp((v.maxPain-a.spot)/(a.spot*0.02),-1,1)*.6;
+    bits.push('max pain '+f$(v.maxPain)+' vs spot '+f$(a.spot)
+     +' · expiry '+new Date(v.expiry).toLocaleDateString([],{month:'short',day:'numeric'}))}
+   if(v.gex!=null){s+=clamp(v.gex/5e7,-1,1)*.4;
+    bits.push('gamma exposure approx '+(v.gex>=0?'+':'−')+'$'
+     +Math.abs(v.gex/1e6).toFixed(1)+'M per 1% (dealer-sign assumption, '
+     +v.gexN+' contracts)')}
+   if(v.skew!=null)bits.push('put−call IV skew '+v.skew.toFixed(1)+' pts');
+   add('optionsGamma','Derivatives','Options gamma / max pain',.7,s,
+    bits.join(' · '),true,e.age,e.src)}
+  else add('optionsGamma','Derivatives','Options gamma / max pain',.7,0,
+   staleNote('options'),false,null,null)}
+ {const e=entry('dvol',1800),o=entry('options',900);
+  const closes=(a.cs||[]).map(c=>c.c),rets=[];
+  for(let i=1;i<closes.length;i++)if(closes[i-1]>0)rets.push(Math.log(closes[i]/closes[i-1]));
+  const rv=n=>{const t=rets.slice(-n);if(t.length<8)return null;
+   const m=t.reduce((x,y)=>x+y,0)/t.length;
+   return Math.sqrt(t.reduce((x,y)=>x+(y-m)*(y-m),0)/t.length)*Math.sqrt(525600)*100};
+  const rv15=rv(15),rv60=rv(60);
+  if(e||o||rv15!=null){let s=0;const bits=[];
+   if(rv15!=null)bits.push('realized vol 15m '+rv15.toFixed(1)+'% ann.'
+    +(rv60!=null?' · 60m '+rv60.toFixed(1)+'%':'')
+    +(o&&o.v.atmIv!=null&&rv60!=null?' · IV−RV '+(o.v.atmIv-rv60>=0?'+':'')
+      +(o.v.atmIv-rv60).toFixed(1)+' pts':''));
+   if(e){const ch=e.v.now-e.v.weekAgo;s+=clamp(-ch/8,-1,1)*.6;
+    bits.push('DVOL '+e.v.now.toFixed(1)+' ('+(ch>=0?'+':'')+ch.toFixed(1)
+     +' vs 7d ago; rising vol = fragile tape)')}
+   if(o&&o.v.skew!=null){s+=clamp(-o.v.skew/12,-1,1)*.4;
+    bits.push('skew '+o.v.skew.toFixed(1)+' pts (put premium = hedge demand)')}
+   if(o)bits.push('nearest expiry '
+    +new Date(o.v.expiry).toLocaleDateString([],{month:'short',day:'numeric'})
+    +' · ATM IV '+(o.v.atmIv!=null?o.v.atmIv.toFixed(1)+'%':'—'));
+   add('volSkew','Derivatives','Realized + implied vol / skew / expiry',.6,s,
+    bits.join(' · '),true,e?e.age:o.age,'Deribit')}
+  else add('volSkew','Derivatives','Realized + implied vol / skew / expiry',.6,0,
+   staleNote('dvol'),false,null,null)}
+ {const e=entry('macro',900);const cme=e&&e.v.cmeBtc;
+  if(cme&&a.spot){const basis=(cme.px/a.spot-1)*100;
+   add('cmeCot','Derivatives','CME basis / COT positioning',.5,
+    clamp(basis/0.15,-1,1)*.7,'CME front future '+f$(cme.px)+' · basis '
+    +pc(basis,3)+' vs spot · COT report has no no-key browser feed — '
+    +'positioning unavailable, scored 0 within this factor',true,e.age,e.src)}
+  else add('cmeCot','Derivatives','CME basis / COT positioning',.5,0,
+   'CME basis '+staleNote('macro')+' · COT positioning unavailable (no no-key feed)',
+   false,null,null)}
+ /* Microstructure */
+ {const e=entry('books',300);const d=a.depth;
+  let bid=d&&now-d.t<60000?d.bidVol:0,ask=d&&now-d.t<60000?d.askVol:0;
+  const names=[],bookBits=[];
+  if(bid+ask>0){names.push('Coinbase');
+   bookBits.push('Coinbase wall '+d.bidWall.toFixed(1)+'/'+d.askWall.toFixed(1)+' BTC')}
+  if(e)for(const k of Object.keys(e.v)){bid+=e.v[k].bid;ask+=e.v[k].ask;names.push(k);
+   const b=e.v[k],imb=(b.bid-b.ask)/Math.max(b.bid+b.ask,.0001);
+   bookBits.push(k+' imb '+(imb>=0?'+':'')+Math.round(imb*100)+'%'
+    +(b.spread!=null?' spread $'+b.spread.toFixed(2):'')
+    +(b.bidWall!=null?' wall '+b.bidWall.toFixed(1)+'/'+b.askWall.toFixed(1):''))}
+  const bul=(a.venues||{}).Bullish;
+  if(bul&&bul.mid&&now-bul.t<20000&&bul.depthBid!=null){bid+=bul.depthBid;ask+=bul.depthAsk;
+   names.push('Bullish');bookBits.push('Bullish depth included')}
+  const venues=a.venues||{};
+  const freshVenues=Object.keys(venues).filter(k=>venues[k].mid&&now-venues[k].t<20000);
+  if(bid+ask>0)add('brtiBooks','Microstructure','BRTI constituent books',.8,
+   clamp(((bid-ask)/(bid+ask))*1.6,-1,1),
+   'depth within $75: '+bid.toFixed(1)+' bid / '+ask.toFixed(1)+' ask BTC across '
+   +names.join(', ')+' · '+freshVenues.length+'/7 constituent mids fresh ('
+   +(freshVenues.join(', ')||'none')+')'+(bookBits.length?' · '+bookBits.join(' · '):'')+' · LMAX Digital book unavailable (no public depth) · BRTI approximation only',
+   true,e?e.age:0,'constituent public books');
+  else add('brtiBooks','Microstructure','BRTI constituent books',.8,0,
+   'constituent depth unavailable — scored 0',false,null,null)}
+ {const e=entry('footprint',300);
+  if(e){const v=e.v,imb=(v.buy-v.sell)/(v.buy+v.sell);
+   const whale=v.whaleBuy+v.whaleSell>0
+    ?(v.whaleBuy-v.whaleSell)/(v.whaleBuy+v.whaleSell):0;
+   add('tapeCvd','Microstructure','Tape / CVD / whale / sweep',.9,
+    clamp(imb*1.5+whale*.4,-1,1),
+    '15m CVD '+(v.cvd>=0?'+':'')+v.cvd.toFixed(2)+' BTC · buy '
+    +Math.round((imb+1)*50)+'% of '+v.n+' prints · whales ≥0.5 BTC: '
+    +v.large+' ($'+Math.round(v.whaleBuy/1000)+'k buy / $'
+    +Math.round(v.whaleSell/1000)+'k sell) · sweep bursts '+v.sweeps,
+    true,e.age,e.src)}
+  else if(a.tape)add('tapeCvd','Microstructure','Tape / CVD / whale / sweep',.9,
+   clamp((a.tape.buy-.5)*2.4,-1,1),'tape buy '+Math.round(a.tape.buy*100)
+   +'% of last '+a.tape.n+' trades · footprint feed collecting',
+   true,null,'Coinbase tape');
+  else add('tapeCvd','Microstructure','Tape / CVD / whale / sweep',.9,0,
+   'tape unavailable — scored 0',false,null,null)}
+ {const e=entry('footprint',300);
+  if(e&&e.v.top&&e.v.top.length){const top=e.v.top[0];
+   const imb=(top.buy-top.sell)/Math.max(top.buy+top.sell,.0001);
+   add('footprint','Microstructure','Footprint bid/ask aggression',.8,
+    clamp(imb*1.3,-1,1),'heaviest $25 bucket '+f$(top.px)+': '
+    +top.buy.toFixed(2)+' buy / '+top.sell.toFixed(2)+' sell BTC · next '
+    +e.v.top.slice(1).map(t=>f$(t.px)+' '+(t.buy>=t.sell?'buy':'sell')
+     +'-heavy').join(', '),true,e.age,e.src)}
+  else add('footprint','Microstructure','Footprint bid/ask aggression',.8,0,
+   staleNote('footprint'),false,null,null)}
+ {const venues=a.venues||{};
+  const rows=Object.keys(venues).filter(k=>venues[k].mid&&now-venues[k].t<20000)
+   .map(k=>({name:k,mid:venues[k].mid}));
+  if(rows.length>=2&&a.spot){const mids=rows.map(r=>r.mid).sort((x,y)=>x-y);
+   const med=mids[Math.floor(mids.length/2)];
+   const lead=rows.reduce((best,r)=>Math.abs(r.mid-med)>Math.abs(best.mid-med)?r:best,rows[0]);
+   const dev=lead.mid-med;
+   add('leadLag','Microstructure','Cross-exchange lead/lag',.6,
+    clamp(dev/18,-1,1),lead.name+' leads the composite by '
+    +(dev>=0?'+':'−')+'$'+Math.abs(dev).toFixed(2)+' · spread across '
+    +rows.length+' venues $'+(mids[mids.length-1]-mids[0]).toFixed(2)
+    +(a.cb&&a.kr?' · Coinbase−Kraken '+(a.cb-a.kr>=0?'+':'−')+'$'
+     +Math.abs(a.cb-a.kr).toFixed(2):''),true,0,'constituent mids')}
+  else add('leadLag','Microstructure','Cross-exchange lead/lag',.6,0,
+   'fewer than 2 fresh venues — scored 0',false,null,null)}
+ {const cs=a.cs||[];
+  if(cs.length>=30&&a.spot){
+   const vwapOf=rows=>{let pv=0,vv=0;for(const c of rows){
+     pv+=(c.h+c.l+c.c)/3*c.v;vv+=c.v}return vv>0?pv/vv:null};
+   const winStart=a.w?a.w.start:now-900000;
+   const anchored=vwapOf(cs.filter(c=>c.t>=winStart))||vwapOf(cs.slice(-15));
+   const dayVwap=vwapOf(cs.slice(-240));
+   const tail=cs.slice(-60);
+   const hi=Math.max(...tail.map(c=>c.h)),lo=Math.min(...tail.map(c=>c.l));
+   const buckets={};for(const c of tail){const b=Math.round(c.c/50)*50;
+    buckets[b]=(buckets[b]||0)+c.v}
+   const poc=+Object.keys(buckets).reduce((best,k)=>
+    buckets[k]>buckets[best]?k:best,Object.keys(buckets)[0]);
+   let s=0;const bits=[];
+   if(anchored){s+=clamp((a.spot-anchored)/(a.spot*0.0012),-1,1)*.6;
+    bits.push('window-anchored VWAP '+f$(anchored))}
+   if(dayVwap){s+=clamp((a.spot-dayVwap)/(a.spot*0.002),-1,1)*.4;
+    bits.push('4h VWAP '+f$(dayVwap))}
+   bits.push('liquidity pools: 60m high '+f$(hi)+' / low '+f$(lo)
+    +' · volume POC '+f$(poc));
+   add('vwapPools','Microstructure','Anchored VWAP / liquidity pools',.7,s,
+    bits.join(' · '),true,0,'Coinbase candles (local calc)')}
+  else add('vwapPools','Microstructure','Anchored VWAP / liquidity pools',.7,0,
+   'candles collecting — scored 0',false,null,null)}
+ {const e=entry('sessions',1800);
+  if(e&&a.spot){const dayStart=Math.floor(now/86400000)*86400000;
+   const sess=(name,h1,h2)=>{const rows=e.v.filter(c=>
+     c.t>=dayStart+h1*3600000&&c.t<dayStart+h2*3600000);
+    return rows.length?{name,hi:Math.max(...rows.map(c=>c.h)),
+     lo:Math.min(...rows.map(c=>c.l)),n:rows.length}:null};
+   const rows=[sess('Asia',0,8),sess('London',8,16.5),sess('New York',13.5,21)]
+    .filter(Boolean);
+   if(rows.length){const cur=rows[rows.length-1];
+    const pos=(a.spot-cur.lo)/Math.max(cur.hi-cur.lo,1);
+    add('sessions','Microstructure','Asia / London / NY session ranges',.6,
+     clamp((pos-.5)*1.2,-1,1),
+     rows.map(r=>r.name+' '+f$(r.lo)+'–'+f$(r.hi)).join(' · ')
+     +' · spot at '+Math.round(pos*100)+'% of '+cur.name+' range (UTC anchors)',
+     true,e.age,e.src)}
+   else add('sessions','Microstructure','Asia / London / NY session ranges',.6,0,
+    'no session candles yet today — scored 0',false,null,null)}
+  else add('sessions','Microstructure','Asia / London / NY session ranges',.6,0,
+   staleNote('sessions'),false,null,null)}
+ /* Cross-asset / macro */
+ {const e=entry('dominance',3600),m=entry('macro',900);
+  if(e||m){let s=0;const bits=[];
+   if(e){bits.push('BTC dominance '+(e.v.btc!=null?e.v.btc.toFixed(1)+'%':'—')
+     +' · ETH '+(e.v.eth!=null?e.v.eth.toFixed(1)+'%':'—')
+     +' · total mcap 24h '+pc(e.v.mcapChg24h,1));
+    if(e.v.mcapChg24h!=null)s+=clamp(e.v.mcapChg24h/4,-1,1)*.4}
+   if(m&&m.v.eth){s+=clamp(m.v.eth.chg1h/1.2,-1,1)*.6;
+    bits.push('ETH '+f$(m.v.eth.px)+' · 1h '+pc(m.v.eth.chg1h)
+     +' (ETH leading = risk-on confirmation)')}
+   add('ethDom','Cross-asset / macro','ETH / BTC dominance',.6,s,
+    bits.join(' · '),true,e?e.age:m.age,'CoinGecko + Yahoo')}
+  else add('ethDom','Cross-asset / macro','ETH / BTC dominance',.6,0,
+   staleNote('dominance'),false,null,null)}
+ {const e=entry('macro',900);
+  if(e&&(e.v.gold||e.v.oil)){let s=0;const bits=[];
+   if(e.v.gold){s+=clamp(e.v.gold.chg1h/0.8,-1,1)*.5;
+    bits.push('gold '+f$(e.v.gold.px)+' 1h '+pc(e.v.gold.chg1h))}
+   if(e.v.oil){s+=clamp(e.v.oil.chg1h/1.5,-1,1)*.5;
+    bits.push('oil $'+e.v.oil.px.toFixed(2)+' 1h '+pc(e.v.oil.chg1h)
+     +' (energy spike = risk-off)')}
+   add('goldOil','Cross-asset / macro','Gold / oil',.4,s,bits.join(' · '),
+    true,e.age,e.src)}
+  else add('goldOil','Cross-asset / macro','Gold / oil',.4,0,
+   staleNote('macro'),false,null,null)}
+ {const e=entry('macro',900);const cal=a.news&&a.news.macro;
+  if(e||cal){let s=0;const bits=[];
+   if(e){if(e.v.dxy){s+=clamp(-e.v.dxy.chg1h/0.25,-1,1)*.35;
+     bits.push('DXY '+e.v.dxy.px.toFixed(2)+' 1h '+pc(e.v.dxy.chg1h))}
+    if(e.v.tnx){s+=clamp(-e.v.tnx.chg1h/1.5,-1,1)*.25;
+     bits.push('10Y '+e.v.tnx.px.toFixed(2)+'% 1h '+pc(e.v.tnx.chg1h))}
+    if(e.v.spx){s+=clamp(e.v.spx.chg1h/0.5,-1,1)*.25;
+     bits.push('S&P 1h '+pc(e.v.spx.chg1h))}
+    if(e.v.ndx){s+=clamp(e.v.ndx.chg1h/0.6,-1,1)*.15;
+     bits.push('Nasdaq 1h '+pc(e.v.ndx.chg1h))}}
+   if(cal){const ev=cal.find(x=>x.t>now-1800000);
+    bits.push(ev?('calendar: '+ev.impact+' USD '+ev.title+' '
+     +(ev.t>now?'in '+Math.round((ev.t-now)/60000)+'m'
+      :Math.round((now-ev.t)/60000)+'m ago')+' (risk context, no direction)')
+     :'calendar: no High/Medium USD release in 24h')}
+   add('macro','Cross-asset / macro','Macro DXY / yields / equities / calendar',.7,
+    s,bits.join(' · '),true,e?e.age:null,'Yahoo + calendar')}
+  else add('macro','Cross-asset / macro','Macro DXY / yields / equities / calendar',.7,0,
+   staleNote('macro')+' · calendar unavailable',false,null,null)}
+ /* Sentiment */
+ {const fng=a.news&&a.news.fng;
+  if(fng&&isFinite(fng.value)){const v=fng.value;
+   const s=v<=20?.5:v<=35?.25:v>=80?-.5:v>=65?-.25:0;
+   add('fearGreed','Sentiment','Fear & Greed',.4,s,
+    'index '+v+(fng.label?' ('+fng.label+')':'')
+    +' · extremes read contrarian, middle reads neutral',true,null,
+    'alternative.me')}
+  else add('fearGreed','Sentiment','Fear & Greed',.4,0,
+   'unavailable — scored 0',false,null,null)}
+ {const e=entry('social',7200);
+  if(e){const tot=e.v.pos+e.v.neg;
+   add('social','Sentiment','Social / Google Trends',.4,
+    tot?clamp((e.v.pos-e.v.neg)/Math.max(tot,3),-1,1)*.7:0,
+    'Reddit r/Bitcoin titles: '+e.v.pos+' bullish / '+e.v.neg+' bearish of '
+    +e.v.n+' (keyword proxy) · Google Trends has no no-key feed — unavailable',
+    true,e.age,e.src)}
+  else add('social','Sentiment','Social / Google Trends',.4,0,
+   'social proxy '+staleNote('social')
+   +' · Google Trends unavailable (no no-key feed)',false,null,null)}
+ {const e=entry('social',7200),fng=a.news&&a.news.fng,ns=a.newsShadow;
+  if(e||fng){let s=0;const bits=[];
+   const shock=Math.round(clamp((ns?ns.score:0)
+    +(fng&&isFinite(fng.value)&&isFinite(fng.prev)?Math.abs(fng.value-fng.prev)*1.2:0),0,100));
+   bits.push('sentiment shock '+shock+'/100'
+    +(shock>=65?' (severe)':shock>=45?' (high)':shock>=30?' (watch)':' (low)')
+    +' — magnitude only, direction from tone/momentum');
+   if(e){const tot=e.v.pos+e.v.neg;
+    if(tot)s+=clamp((e.v.pos-e.v.neg)/tot,-1,1)*.6;
+    bits.push('headline tone '+e.v.pos+'/'+e.v.neg+' pos/neg')}
+   if(fng&&isFinite(fng.value)&&isFinite(fng.prev)){
+    s+=clamp((fng.value-fng.prev)/20,-1,1)*.4;
+    bits.push('sentiment momentum '+(fng.value-fng.prev>=0?'+':'')
+     +(fng.value-fng.prev)+' vs yesterday')}
+   add('newsSent','Sentiment','News sentiment shock',.5,s,bits.join(' · '),
+    true,e?e.age:null,'Reddit proxy + Fear & Greed + news context')}
+  else add('newsSent','Sentiment','News sentiment shock',.5,0,
+   'no sentiment feed answered — live headlines keyed/blocked, not embedded; scored 0',
+   false,null,null)}
+ /* On-chain / flows */
+ {const e=entry('coinmetrics',172800);
+  if(e){let s=0;const bits=[];
+   if(isFinite(e.v.active)&&isFinite(e.v.activeWeekAgo)&&e.v.activeWeekAgo>0){
+    const ch=(e.v.active/e.v.activeWeekAgo-1)*100;
+    s+=clamp(ch/10,-1,1)*.5;
+    bits.push('active addresses '+Math.round(e.v.active).toLocaleString()
+     +' ('+pc(ch,1)+' vs 7d ago)')}
+   if(isFinite(e.v.mvrv)){s+=e.v.mvrv>=3?-.4:e.v.mvrv>=2.2?-.15
+     :e.v.mvrv<=1?.4:e.v.mvrv<=1.3?.15:0;
+    bits.push('MVRV '+e.v.mvrv.toFixed(2)+' (daily, lags spot)')}
+   bits.push('SOPR unavailable — no free no-key feed; scored 0 within factor');
+   add('onchainVal','On-chain / flows','SOPR / MVRV / active addresses',.5,s,
+    bits.join(' · '),true,e.age,e.src)}
+  else add('onchainVal','On-chain / flows','SOPR / MVRV / active addresses',.5,0,
+   staleNote('coinmetrics')+' · SOPR unavailable (keyed)',false,null,null)}
+ {const e=entry('onchain',3600);
+  if(e){const v=e.v;let s=0;const bits=[];
+   if(v.mempool)bits.push('mempool '+Math.round(v.mempool.count).toLocaleString()
+    +' tx · '+(v.mempool.vsize/1e6).toFixed(1)+' MvB');
+   if(v.fees)bits.push('fastest fee '+v.fees.fastestFee+' sat/vB');
+   if(v.pendingWhales!=null){bits.push(v.pendingWhales
+     +' pending ≥1 BTC tx in recent mempool (whale watch, direction unknown)')}
+   if(v.fees&&v.fees.fastestFee>=50)s-=.2;
+   add('mempoolWhale','On-chain / flows','Mempool / whale / miner activity',.5,s,
+    bits.join(' · ')||'fields empty',bits.length>0,e.age,e.src)}
+  else add('mempoolWhale','On-chain / flows','Mempool / whale / miner activity',.5,0,
+   staleNote('onchain'),false,null,null)}
+ {const e=entry('onchain',3600);
+  if(e&&(e.v.mining||e.v.difficulty)){const v=e.v;let s=0;const bits=[];
+   if(v.mining&&v.mining.hashrate){const eh=v.mining.hashrate/1e18;
+    bits.push('hashrate '+eh.toFixed(0)+' EH/s');
+    if(a.spot){const hashprice=144*3.125*a.spot/(eh*1e6);
+     bits.push('hashprice ≈ $'+hashprice.toFixed(2)
+      +'/TH/day (subsidy-only estimate, fees excluded)')}}
+   if(v.difficulty){const dc=v.difficulty.difficultyChange;
+    if(isFinite(dc)){s+=clamp(dc/4,-1,1)*.5;
+     bits.push('next difficulty '+(dc>=0?'+':'')+dc.toFixed(1)+'% est. · '
+      +Math.round(v.difficulty.progressPercent||0)+'% through epoch')}}
+   add('mining','On-chain / flows','Mining / hashprice / difficulty',.4,s,
+    bits.join(' · '),true,e.age,e.src)}
+  else add('mining','On-chain / flows','Mining / hashprice / difficulty',.4,0,
+   staleNote('onchain'),false,null,null)}
+ {const e=entry('dominance',3600),ss=entry('stableSupply',172800);
+  if(e||ss){let s=0;const bits=[];
+   if(e){const dom=(e.v.usdt||0)+(e.v.usdc||0);
+    bits.push('stablecoin dominance '+dom.toFixed(1)+'% (USDT '
+     +(e.v.usdt!=null?e.v.usdt.toFixed(1):'—')+'% + USDC '
+     +(e.v.usdc!=null?e.v.usdc.toFixed(1):'—')+'%)')}
+   if(ss&&ss.v.weekAgo){const ch=(ss.v.total/ss.v.weekAgo-1)*100;
+    s+=clamp(ch/1.5,-1,1)*.7;
+    bits.push('stablecoin supply $'+(ss.v.total/1e9).toFixed(1)+'B ('+pc(ch)
+     +' 7d; minting = dry powder)')}
+   bits.push('borrow rates unavailable — no lightweight no-key feed; scored 0');
+   add('stableDom','On-chain / flows','Stablecoin dominance / borrow rates',.5,s,
+    bits.join(' · '),true,e?e.age:ss.age,'CoinGecko + DefiLlama')}
+  else add('stableDom','On-chain / flows','Stablecoin dominance / borrow rates',.5,0,
+   staleNote('dominance')+' · borrow rates unavailable',false,null,null)}
+ {const ss=entry('stableSupply',172800);
+  if(ss&&ss.v.weekAgo){const ch=(ss.v.total/ss.v.weekAgo-1)*100;
+   add('flows','On-chain / flows','ETF / exchange / stablecoin flows',.6,
+    clamp(ch/1.5,-1,1)*.6,'stablecoin net mint '+pc(ch)+' 7d'
+    +' · ETF flows unavailable (no free live feed) · exchange netflow '
+    +'unavailable (keyed) — both scored 0 within this factor',
+    true,ss.age,ss.src)}
+  else add('flows','On-chain / flows','ETF / exchange / stablecoin flows',.6,0,
+   'ETF flows unavailable (no free live feed) · exchange netflow unavailable '
+   +'(keyed) · stablecoin supply '+staleNote('stableSupply'),false,null,null)}
+ const totalW=factors.reduce((s,f)=>s+f.w,0);
+ const availW=factors.filter(f=>f.avail).reduce((s,f)=>s+f.w,0);
+ const coverage=totalW?availW/totalW:0;
+ const weighted=availW?factors.reduce((s,f)=>s+f.score*f.w,0)/availW:0;
+ const pUp=clamp(100/(1+Math.exp(-weighted*1.5)),32,68);
+ const side=pUp>=50?'UP':'DOWN';
+ const agree=a.side?side===a.side:null;
+ const ages=factors.filter(f=>f.avail&&f.age!=null).map(f=>f.age)
+  .sort((x,y)=>x-y);
+ const medianAge=ages.length?ages[Math.floor(ages.length/2)]:null;
+ const causes=factors.filter(f=>f.avail&&Math.abs(f.score*f.w)>=.12)
+  .sort((x,y)=>Math.abs(y.score*y.w)-Math.abs(x.score*x.w)).slice(0,4)
+  .map(f=>f.name+' '+(f.score>=0?'▲':'▼'));
+ const unavailable=factors.filter(f=>!f.avail).map(f=>f.name);
+ const grade=coverage>=.7&&Math.abs(weighted)>=.3?'A'
+  :coverage>=.55?'B':coverage>=.35?'C':'D';
+ /* Capped shadow wiring into the radars: thin coverage shrinks the
+    directional pressure toward neutral; all feeds down = exactly 0. */
+ const directional=clamp(weighted*Math.sqrt(coverage),-1,1);
+ const availCount=factors.filter(f=>f.avail).length;
+ const riskScore=availCount?Math.round(clamp(
+  (a.newsShadow?a.newsShadow.score/100:0)*.45+Math.abs(weighted)*.3
+  +(1-coverage)*.25,0,1)*100):0;
+ return{factors,coverage,availCount,
+  totalCount:factors.length,weighted,directional,riskScore,
+  pUp:availCount?pUp:50,side:availCount?side:'NEUTRAL',agree,medianAge,causes,
+  unavailable,grade};
+}
+/* DATA-INTEL-CALC-END */
+function diCalcCached(a){
+ const key=DI.ver+':'+(a.w?a.w.key:'')+':'+a.side+':'+Math.round((a.spot||0)/10)
+  +':'+Math.floor(a.now/5000)+':'+(a.cs&&a.cs.length?a.cs[a.cs.length-1].t:0)
+  +':'+(a.deriv?a.deriv.t:0)+':'+(a.depth?a.depth.t:0)
+  +':'+(a.news?a.news.fetchedAt:0);
+ if(DI.calcCache&&DI.calcCache.key===key)return DI.calcCache.value;
+ const value=diCalc({...a,data:DI.data});
+ DI.calcCache={key,value};return value}
+/* ---- Data Intelligence local evidence: per-feature Brier/calibration ---- */
+function loadDataIntel(){return store.get('orbDataIntelV1',{windows:{},graded:[]})}
+function diTick(c,now){
+ const di=loadDataIntel();let changed=false;
+ if(c&&c.ready&&c.dataIntel&&(15-c.mins)>=1&&c.dataIntel.coverage>0){
+  const k=c.w.key;
+  if(!di.windows[k]){const feats={};
+   for(const f of c.dataIntel.factors)feats[f.id]=f.avail?+f.score.toFixed(3):null;
+   di.windows[k]={key:k,start:c.w.start,label:c.w.label,snap:{
+    t:now,minute:+(15-c.mins).toFixed(1),pUp:+c.dataIntel.pUp.toFixed(1),
+    side:c.dataIntel.side,coverage:+c.dataIntel.coverage.toFixed(2),
+    orbSide:c.side,orbConf:+c.conf.toFixed(1),feats}};changed=true}}
+ const rec=loadRecord(),official={};
+ const recent=(SERVER_REC&&SERVER_REC.b&&SERVER_REC.b.recent_calls)||[];
+ for(const rc of recent){if(!rc.settled)continue;
+  const t=rc.window_open_et?Date.parse(rc.window_open_et):NaN;
+  if(isFinite(t))official[String(t)]=rc.settled}
+ for(const key of Object.keys(di.windows)){const w2=di.windows[key];
+  if(!w2.snap||w2.start+900000>now)continue;
+  if(w2.graded&&w2.official)continue;
+  const settled=official[key]
+   ||((rec.windows[key]&&rec.windows[key].graded)?rec.windows[key].settled:null);
+  if(!settled)continue;
+  const isOfficial=!!official[key];
+  if(w2.graded&&!isOfficial)continue;
+  const wasGraded=w2.graded;
+  w2.graded=true;w2.official=isOfficial;w2.settled=settled;
+  w2.gradeSource=isOfficial?'official settlement (server record feed)'
+   :'device archive settled side (estimate)';
+  w2.snap.settledUp=settled==='UP';
+  w2.snap.right=settled===w2.snap.side;
+  if(!wasGraded)di.graded.push(w2);
+  else{const gi=di.graded.findIndex(g=>g.key===key);if(gi>=0)di.graded[gi]=w2}
+  changed=true}
+ const keys=Object.keys(di.windows).sort();
+ if(keys.length>300){for(const key of keys.slice(0,keys.length-300))
+  delete di.windows[key];changed=true}
+ if(di.graded.length>300)di.graded=di.graded.slice(-300);
+ if(changed)store.set('orbDataIntelV1',di);
+ return di}
+function diEvidence(){
+ const di=loadDataIntel();
+ const snaps=(di.graded||[]).map(w=>w.snap).filter(x=>x&&x.settledUp!=null);
+ const pending=Object.values(di.windows||{}).filter(w=>w.snap&&!w.graded).length;
+ if(!snaps.length)return 'collecting — one snapshot per window (minute 1+) logs '
+  +'locally, grades vs official settlement'+(pending?' · '+pending+' pending':'');
+ const brier=snaps.reduce((s,x)=>s+Math.pow(x.pUp/100-(x.settledUp?1:0),2),0)/snaps.length;
+ const right=snaps.filter(x=>x.right).length;
+ const calib=[[32,45],[45,50],[50,55],[55,68.1]].map(([lo,hi])=>{
+  const rows=snaps.filter(x=>x.pUp>=lo&&x.pUp<hi);
+  return rows.length?lo+'–'+Math.min(hi,68)+'% UP: '
+   +rows.filter(x=>x.settledUp).length+'/'+rows.length:null}).filter(Boolean).join(' · ');
+ const featStats={};
+ for(const x of snaps)for(const id of Object.keys(x.feats||{})){
+  const sc=x.feats[id];if(sc==null)continue;
+  const p=clamp(50+25*sc,25,75)/100;
+  const st=featStats[id]||(featStats[id]={n:0,brier:0});
+  st.n++;st.brier+=Math.pow(p-(x.settledUp?1:0),2)}
+ const featRows=Object.keys(featStats).filter(id=>featStats[id].n>=5)
+  .map(id=>({id,n:featStats[id].n,brier:featStats[id].brier/featStats[id].n}))
+  .sort((x,y)=>x.brier-y.brier);
+ const featTxt=featRows.length?' · per-feature Brier (n≥5, lower better): '
+  +featRows.slice(0,3).map(r=>r.id+' '+r.brier.toFixed(3)+' n='+r.n).join(', ')
+  +(featRows.length>3?' … worst '+featRows[featRows.length-1].id+' '
+   +featRows[featRows.length-1].brier.toFixed(3):'')
+  :' · per-feature Brier collecting (needs 5 graded per feature)';
+ const officialN=(di.graded||[]).filter(w=>w.official).length;
+ return snaps.length+' graded snapshots · '+right+'R / '+(snaps.length-right)+'W'
+  +' · Brier '+brier.toFixed(3)+(calib?' · calibration '+calib:'')+featTxt
+  +' · '+officialN+' official / '+(snaps.length-officialN)
+  +' device-estimate grades · separate, never merged'}
+function diPaint(c,now){
+ const pill=$('datapill'),detail=$('datadetail');if(!pill||!detail)return;
+ if(!c||!c.ready||!c.dataIntel){pill.className='';
+  pill.textContent='🛰️ Data Feeds (shadow) — collecting · extra BTC feeds · not applied ▾';
+  const sig='collecting';
+  if(DI.paintSig!==sig){DI.paintSig=sig;
+   detail.innerHTML='<div>Collecting — extra public feeds poll in tiers '
+    +'(fast 20s · medium 75s · slow 10m) with caching and stale-while-revalidate. '
+    +'No lean until the exact target and fresh spot land. Nothing is guessed.</div>'
+    +'<div style="margin-top:6px">Shadow only: live call, forecast, PAPER call, '
+    +'and canonical server record unchanged.</div>'}
+  return}
+ const d=c.dataIntel;
+ pill.className=d.coverage>=.55?'active':'';
+ pill.textContent=d.availCount===0
+  ?'🛰️ Data Feeds (shadow): unavailable — scored 0, never invented · not applied ▾'
+  :'🛰️ Data Feeds (shadow): '+d.side+' '+fmtPct(d.pUp)
+  +' context lean · '+(d.agree?'agrees with Orb':'against Orb '+c.side)
+  +' · coverage '+d.availCount+'/'+d.totalCount+' feeds · grade '+d.grade
+  +' · not applied ▾';
+ pill.setAttribute('aria-label','Data Feeds shadow. Context lean '+d.side
+  +' '+fmtPct(d.pUp)+', '+(d.agree?'agreeing with':'against')+' the Orb. '
+  +d.availCount+' of '+d.totalCount+' feeds available. Shadow only, not applied '
+  +'to the live call. Tap for details.');
+ const sig=d.factors.map(f=>f.id+(f.avail?f.score.toFixed(2):'x')).join('|')
+  +':'+Math.floor(now/15000)+':'+c.side;
+ if(DI.paintSig===sig)return;DI.paintSig=sig;
+ const esc=s=>String(s).replace(/</g,'&lt;');
+ let html='<div><b>Directional pressure '+(d.directional>=0?'+':'')
+  +Math.round(d.directional*100)+' · risk '+d.riskScore+'/100</b> · capped shadow '
+  +'factors wired into Flip Radar / Settlement Lens / Weather / Next Window '
+  +'evidence (live call unchanged)</div>'
+  +'<div><b>Context lean '+d.side+' '+fmtPct(d.pUp)+'</b> (standalone, '
+  +'capped 32–68% — context never earns certainty) · '
+  +(d.agree?'agrees with Orb '+c.side+' '+fmtPct(c.conf)
+    :'against Orb '+c.side+' '+fmtPct(c.conf))
+  +' · coverage '+Math.round(d.coverage*100)+'% weighted ('+d.availCount+'/'
+  +d.totalCount+' factors) · median feed age '
+  +(d.medianAge!=null?d.medianAge+'s':'—')+' · grade '+d.grade+'</div>'
+  +(d.causes.length?'<div>Top context causes: '+d.causes.join(' · ')+'</div>'
+   :'<div>No strong context causes — feeds are quiet or unavailable.</div>');
+ let group=null;
+ for(const f of d.factors){
+  if(f.group!==group){group=f.group;
+   html+='<div class="digroup">'+esc(group)+'</div>'}
+  html+='<div><b>'+esc(f.name)+'</b> '
+   +(f.avail?(f.score>0.05?'▲ UP':f.score<-0.05?'▼ DOWN':'◆ neutral')
+     +' '+(f.score>=0?'+':'')+f.score.toFixed(2)
+    :'unavailable · scored 0')
+   +' — '+esc(f.detail)
+   +(f.avail&&f.age!=null?' · '+f.age+'s old':'')
+   +(f.src?' · '+esc(f.src):'')+'</div>'}
+ html+='<div style="margin-top:6px"><b>Evidence:</b> '+esc(diEvidence())+'</div>'
+  +'<div>Feed plumbing: TTL cache '+DI.stats.hits+' hits · '
+  +DI.stats.dedup+' deduped in-flight · '+DI.stats.swr
+  +' stale-while-revalidate · '+DI.stats.fetch+' fetches · '
+  +DI.stats.err+' errors (negative-cached 60s) · incremental tape · '
+  +'chunked options math · cached factor calc.</div>'
+  +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side
+  +', forecast, state, PAPER call, and canonical server record unchanged. '
+  +'Public no-key feeds only; unavailable factors score 0 and say so. '
+  +'One snapshot per window grades per-feature Brier/calibration separately.</div>';
+ detail.innerHTML=html}
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
  const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
@@ -1708,26 +2643,35 @@ function compute(now){
  const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
  const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
  const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
+ /* Data Feeds SHADOW: computed from public feeds only, then wired as
+    capped factors into the four shadow radars below. It is computed
+    after the live %/side/forecast/state are final and cannot move
+    them, the PAPER call, or the canonical server record. */
+ const dataIntel=diCalcCached({now,w,spot,target,side,pUp,cs,tape:S.tape,
+  depth:S.depth,deriv:S.deriv,news:S.news,newsShadow,venues:S.venues,mktUp,
+  cb:S.cb,kr:S.kr});
+ const dataFeeds={directional:dataIntel.directional,coverage:dataIntel.coverage,
+  pUp:dataIntel.pUp,riskScore:dataIntel.riskScore,availCount:dataIntel.availCount};
  const settlement=settlementCalc({now,start:w.start,end:w.end,mins,side,flip,spot,target,median,sig,
-  venues:S.venues,prints:S.lensPrints.key===w.key?S.lensPrints.prints:{},depth:S.depth});
+  venues:S.venues,prints:S.lensPrints.key===w.key?S.lensPrints.prints:{},depth:S.depth,dataFeeds});
  const flipRadar=flipRadarCalc({side,conf,flip,dist,z,spread,mins,spot,target,cs,closes,r,e9,
   tape:S.tape,cb:S.cb,kr:S.kr,depth:S.depth,depthPrev:S.depthPrev,deriv:S.deriv,
-  news:S.news,newsShadow,yesAsk,noAsk,settlement});
- const wxKey=w.key+':'+Math.floor(now/1000)+':'+Math.round(spot)+':'+Math.round(conf*2)+':'+regime+':'+(SERVER_REC?SERVER_REC.generated_at:'');
+  news:S.news,newsShadow,yesAsk,noAsk,settlement,dataFeeds});
+ const wxKey=w.key+':'+Math.floor(now/1000)+':'+Math.round(spot)+':'+Math.round(conf*2)+':'+regime+':'+Math.round(dataFeeds.directional*20)+':'+(SERVER_REC?SERVER_REC.generated_at:'');
  let weather,weatherInputs=null;
  if(S.weatherCache&&S.weatherCache.key===wxKey)weather=S.weatherCache.value;
  else{const inputs=weatherHistoryInputs();
   weatherInputs={now,w,mins,spot,target,dist,z,spread,sig,side,conf,pUp,median,cs,closes,
    tape:S.tape,depth:S.depth,deriv:S.deriv,news:S.news,newsShadow,settlement,flipRadar,
-   regimeBase:regime,er,rug,...inputs};
+   regimeBase:regime,er,rug,dataFeeds,...inputs};
   weather=weatherCalc(weatherInputs);
   S.weatherCache={key:wxKey,value:weather,inputs:weatherInputs}}
  if(!weatherInputs&&S.weatherCache)weatherInputs=S.weatherCache.inputs;
  const nextWindow=nextWindowCalc({now,mins,side,conf,spot,target,sig,cs,closes,r,e9,
   e9Prev:closes.length>=12?ema(closes.slice(0,-3),9):null,e21,vwap,
   tape:S.tape,tapeT:S.tapeT,depth:S.depth,depthPrev:S.depthPrev,settlement,
-  analogRows:nextAnalogRows()});
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,nextWindow,
+  analogRows:nextAnalogRows(),dataFeeds});
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,settlement,weather,weatherInputs,nextWindow,dataIntel,dataFeeds,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -1883,6 +2827,7 @@ function paintRecord(rec,st){
   ['📡 Flip Radar + 🎯 Settlement Lens shadow evidence',flipRadarEvidence()],
   ['🌦️ Weather Ensemble shadow evidence',weatherEvidence()],
   ['⏭️ Next Window Radar shadow evidence',nextRadarEvidence()],
+  ['🛰️ Data Feeds shadow evidence',diEvidence()],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
@@ -1917,9 +2862,9 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   np0.textContent='⏭️ Next Window Radar (shadow) — collecting · waiting for exact target + spot · activates minute 12 · not applied ▾';
   $('nextdetail').innerHTML='<div>Collecting — no next-window % until the exact target and fresh spot land and the window reaches minute 12. Nothing is guessed.</div>'
    +'<div style="margin-top:6px">Shadow only: live call, forecast, PAPER call, and canonical server record unchanged. Evidence grades separately vs the next window.</div>';
-  nextRadarTick(c,now);
+  nextRadarTick(c,now);diTick(c,now);diPaint(c,now);
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
- const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);nextRadarTick(c,now);
+ const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);settlementTick(c,now);weatherTick(c,now);nextRadarTick(c,now);diTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
  if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
@@ -2006,6 +2951,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   +' · depth within $75 '+(sl.depthBid!=null?sl.depthBid.toFixed(1)+' bid / '+sl.depthAsk.toFixed(1)+' ask BTC':'unavailable')+'</div>'
   +sl.venues.map(v=>'<div><b>'+v.name+'</b> — '+(v.mid!=null?fmt$(v.mid)+(v.spread!=null?' · spread '+fmt$(v.spread):'')+' · '+Math.round(v.age)+'s old'
     :v.stale?'stale — excluded':'unavailable — excluded, never invented')+'</div>').join('')
+  +'<div>🛰️ Data Feeds capped evidence: settlement flip '+fmtPct(sl.pFlip)+' → '
+  +fmtPct(sl.pFlipDf)+' with Data Feeds pressure (≤0.10 logit; headline Lens % unchanged)</div>'
   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Feeds Flip Radar as one capped factor. Snapshots grade against official settlement for Brier/calibration evidence.</div>';
  /* Weather Ensemble shadow pill: weather-style forecast, NOT applied */
  const wx=c.weather,wp=$('weatherpill');
@@ -2017,6 +2964,10 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  $('weatherdetail').innerHTML=
   '<div><b>Ensemble '+fmtPct(wx.pUp)+' UP</b> · raw paths '+fmtPct(wx.rawPUp)+' UP · analog-blended '+fmtPct(wx.blendedPUp)
   +' · bias correction '+(wx.bias.correction>=0?'+':'')+wx.bias.correction.toFixed(2)+' logit ('+wx.bias.label+')</div>'
+  +'<div><b>🛰️ Data Feeds capped factor</b> — '+(wx.dataFeedsShift
+    ?(wx.dataFeedsShift>=0?'+':'')+wx.dataFeedsShift.toFixed(3)
+      +' logit (≤0.12; raw ensemble paths unchanged)'
+    :'unavailable/neutral — scored 0')+'</div>'
   +'<div><b>Nowcasting</b> — '+wx.nowcast.label+' · score '+(wx.nowcast.score>=0?'+':'')+wx.nowcast.score.toFixed(2)+'</div>'
   +'<div><b>Data assimilation</b> — composite '+fmt$(wx.assimilation.composite)+' · '+wx.assimilation.label+' · state '+wx.assimilation.quality+'</div>'
   +'<div><b>Regime model</b> — '+wx.regime+' · uncertainty '+wx.uncertainty+' · settlement 80% cone '+fmt$(wx.cone80[0])+' – '+fmt$(wx.cone80[1])
@@ -2072,6 +3023,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
    +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Snapshot logged once this window (minute 12–15 bucket); grades vs the next window official settlement where the server feed carries it, else labeled device estimate. Separate evidence, never merged.</div>';
   if(nw.conf>=62&&!S.nextAnnounced[c.w.key]){S.nextAnnounced[c.w.key]=true;
    announce('Next Window Radar: next window '+nw.side+' '+fmtPct(nw.conf)+', '+nw.label+'. Shadow only.')}}
+ diPaint(c,now); /* Data Feeds shadow pill: context only, NOT applied */
  deepMaybeAuto(c);deepPaint();
  if((wx.level==='High'||wx.level==='Severe')&&S.weatherAnnounced[c.w.key]!==wx.level){
   S.weatherAnnounced[c.w.key]=wx.level;
@@ -2120,6 +3072,11 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)'],
   ['🎯 Settlement Lens (shadow)',c.settlement.level+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' · settlement flip '+fmtPct(c.settlement.pFlip)+(c.settlement.inFinal?' · '+c.settlement.locked+'/60 locked · '+c.settlement.requiredText:'')+' (not applied)'],
   ['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' · ensemble '+fmtPct(c.weather.pUp)+' UP · analog '+(c.weather.analog.pUp==null?'collecting':fmtPct(c.weather.analog.pUp)+' UP n='+c.weather.analog.n)+' · 80% settle cone '+fmt$(c.weather.cone80[0])+' – '+fmt$(c.weather.cone80[1])+' (not applied)'],
+  ['🛰️ Data Feeds (shadow)',c.dataIntel.availCount?('pressure '
+    +(c.dataIntel.directional>=0?'+':'')+Math.round(c.dataIntel.directional*100)
+    +' · risk '+c.dataIntel.riskScore+'/100 · coverage '+c.dataIntel.availCount
+    +'/'+c.dataIntel.totalCount+' feeds · capped factors in all radars (not applied)')
+    :'unavailable — scored 0, never invented (not applied)'],
   ['⏭️ Next Window Radar (shadow)',c.nextWindow.active?(c.nextWindow.side+' '+fmtPct(c.nextWindow.conf)+' next window · '+c.nextWindow.label+' · grade '+c.nextWindow.grade+' · '+c.nextWindow.scalp.action+(c.nextWindow.scalp.maxAsk!=null?' only if ask ≤ '+c.nextWindow.scalp.maxAsk+'¢':'')+' (not applied)')
     :('collecting · activates minute 12 (in '+c.nextWindow.startsIn.toFixed(1)+'m) · no % yet (not applied)')]]);
  const warns=[];
@@ -2130,6 +3087,10 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if(c.regime==='CHOP')warns.push(['⚠️ Chop regime','trend signals weak here']);
  if(c.stale)warns.push(['⚠️ Stale feed','waiting for fresh spot']);
  if(c.flipRadar.level==='High'||c.flipRadar.level==='Severe')warns.push(['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' flip to '+c.flipRadar.flipSide+' by minute 11'+(c.flipRadar.causes.length?' · '+c.flipRadar.causes.join(', '):'')+' — not applied']);
+ if(c.dataIntel.coverage>=.55&&!c.dataIntel.agree&&Math.abs(c.dataIntel.directional)>=.35)
+  warns.push(['🛰️ Data Feeds (shadow)','pressure '+(c.dataIntel.directional>=0?'+':'')
+   +Math.round(c.dataIntel.directional*100)+' against Orb '+c.side+' · risk '
+   +c.dataIntel.riskScore+'/100 — capped shadow factor only, not applied']);
  if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
  if(c.settlement.level==='High'||c.settlement.level==='Severe')warns.push(['🎯 Settlement Lens (shadow)',c.settlement.level+' · settlement flip '+fmtPct(c.settlement.pFlip)+' · final-60s avg forecast '+fmt$(c.settlement.forecastAvg)+' vs target '+fmt$(c.target)+' — not applied']);
  if(c.weather.level==='High'||c.weather.level==='Severe')warns.push(['🌦️ Weather Ensemble (shadow)',c.weather.level+' · '+c.weather.regime+' regime · integrated flip '+fmtPct(c.weather.integratedFlip)+' · ensemble '+fmtPct(c.weather.pUp)+' UP — not applied']);
@@ -2155,6 +3116,11 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['🌦️ Weather Ensemble',c.weather.totalPaths.toLocaleString()+' live paths + 1M deep check · '+c.weather.assimilation.fresh+'/7 venues assimilated · analog pool '+c.weather.analog.pool+' · bias n='+c.weather.bias.n],
   ['⏭️ Next Window Radar',c.nextWindow.active?('active · analog n='+c.nextWindow.analog.n+'/'+c.nextWindow.analog.pool+' pairs · coverage '+Math.round(c.nextWindow.coverage*100)+'%'+(c.nextWindow.unavailable.length?' · unavailable: '+c.nextWindow.unavailable.join(', '):''))
     :('collecting until minute 12 · analog pool '+c.nextWindow.analog.pool+' pairs')],
+  ['🛰️ Data Feeds',c.dataIntel.availCount+'/'+c.dataIntel.totalCount+' factors live · coverage '
+   +Math.round(c.dataIntel.coverage*100)+'% · median age '
+   +(c.dataIntel.medianAge!=null?c.dataIntel.medianAge+'s':'—')
+   +(c.dataIntel.unavailable.length?' · unavailable: '+c.dataIntel.unavailable.join(', '):'')
+   +' · public no-key only, unavailable scored 0'],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -2282,6 +3248,8 @@ $('weatherpill').onclick=()=>{const d=$('weatherdetail');const open=d.style.disp
  d.style.display=open?'block':'none';$('weatherpill').setAttribute('aria-expanded',open)};
 $('nextpill').onclick=()=>{const d=$('nextdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('nextpill').setAttribute('aria-expanded',open)};
+$('datapill').onclick=()=>{const d=$('datadetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('datapill').setAttribute('aria-expanded',open)};
 $('deepbtn').onclick=()=>{if(S.last&&S.last.ready)deepStart(S.last,'tap');else toast('Wait for live feed')};
 $('deepcancel').onclick=()=>deepCancel();
 $('deepauto').onclick=()=>{DEEP.auto=!DEEP.auto;store.set('orbDeepAuto',DEEP.auto);deepPaint();
@@ -2304,7 +3272,7 @@ $('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed',
  $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
-$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather(),weatherDeepCheck:DEEP.result,nextWindowRadar:loadNextRadar()},null,2)],{type:'application/json'});
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar(),weather:loadWeather(),weatherDeepCheck:DEEP.result,nextWindowRadar:loadNextRadar(),dataFeeds:loadDataIntel()},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* share card v2 */
@@ -2390,7 +3358,7 @@ addEventListener('resize',()=>render());
 /* ---- init: always live, always updating ---- */
 setTheme(S.theme);setMode(S.mode);setView(S.view);
 wsCoinbase();wsKraken();wsLmax();refreshAll();
-setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();pollDepth();pollDeriv();pollVenues();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
+setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();pollDepth();pollDeriv();pollVenues();pollDataIntel('fast');};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
 setInterval(()=>{if(!document.hidden)pollSpot()},1000);
 setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
@@ -2399,6 +3367,9 @@ setInterval(()=>{if(!document.hidden)pollNews()},300000);
 setInterval(()=>{if(!document.hidden)pollDepth()},5000);
 setInterval(()=>{if(!document.hidden)pollDeriv()},60000);
 setInterval(()=>{if(!document.hidden)pollVenues()},5000);
+setInterval(()=>{if(!document.hidden)pollDataIntel('fast')},20000);
+setInterval(()=>{if(!document.hidden)pollDataIntel('med')},75000);
+setInterval(()=>{if(!document.hidden)pollDataIntel('slow')},600000);
 /* ---- canonical server settlement record (owner direction 2026-12-25) ----
    Headline everywhere. Archive (device + Space import) stays secondary,
    preserved, never merged/rewritten/backfilled into this. */
