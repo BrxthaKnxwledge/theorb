@@ -14,13 +14,15 @@
 :root{--bg:#000000;--bg2:#001407;--card:#02150a;--card2:#03220f;--ink:#dcffe6;--mut:#7ee2a0;--line:#116b31;--acc:#00ff41;--vio:#00e676;--pink:#ff5c8a;--grn:#00ff41;--red:#ff4d6d;--amb:#ffd60a;--btn:#06401c;--orb-a:#f4fff7;--orb-b:#baffc9;--orb-c:#00ff41;--orb-d:#00b33c;--orb-e:#005f24;--orb-f:#000000;--glowrgb:0,255,65}
 html[data-theme="navy"]{--bg:#07142e;--bg2:#0b1f45;--card:#0e2650;--card2:#123064;--ink:#f2f6ff;--mut:#a9bde0;--line:#27498c;--acc:#7dd3fc;--vio:#a78bfa;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#16407f;--orb-a:#ffffff;--orb-b:#bae6fd;--orb-c:#38bdf8;--orb-d:#818cf8;--orb-e:#7c3aed;--orb-f:#2e1065;--glowrgb:56,189,248}
 html[data-theme="light"]{--bg:#eaffef;--bg2:#d7ffe0;--card:#ffffff;--card2:#ecfff1;--ink:#052e16;--mut:#27784a;--line:#8fd6a8;--acc:#008f2f;--vio:#00a651;--pink:#db2777;--grn:#047857;--red:#be123c;--amb:#b45309;--btn:#c9f7d4;--orb-a:#ffffff;--orb-b:#d9ffe3;--orb-c:#00e65c;--orb-d:#00b33c;--orb-e:#006b2a;--orb-f:#002b12;--glowrgb:0,180,70}
+html[data-theme="sunset"]{--bg:#1d0a18;--bg2:#3b1030;--card:#2e1226;--card2:#3f1832;--ink:#fff3e8;--mut:#f0b8a6;--line:#7a3355;--acc:#ff8a5c;--vio:#c084fc;--pink:#ff6b9d;--grn:#2ee6a8;--red:#ff3b6b;--amb:#ffd60a;--btn:#5c2140;--orb-a:#fff7ed;--orb-b:#fed7aa;--orb-c:#fb923c;--orb-d:#f43f5e;--orb-e:#7e22ce;--orb-f:#2a0a2e;--glowrgb:251,146,60}
+html[data-theme="mint"]{--bg:#04241e;--bg2:#063a30;--card:#07332b;--card2:#0a4438;--ink:#eafff8;--mut:#9fe8d2;--line:#14665a;--acc:#5eead4;--vio:#6ee7b7;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#0b5749;--orb-a:#ffffff;--orb-b:#ccfbf1;--orb-c:#5eead4;--orb-d:#14b8a6;--orb-e:#0f766e;--orb-f:#042f2e;--glowrgb:94,234,212}
 html,body{overscroll-behavior-y:none}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 520px at 50% -120px,color-mix(in srgb,var(--acc) 16%,transparent),transparent 65%),linear-gradient(180deg,var(--bg2),var(--bg) 340px);color:var(--ink);padding-bottom:96px;min-height:100vh}
 html[data-theme="matrix"] body::before{content:"101001 010110 111000 001011 100101 011010 110010 010101 001110 101100 010011 111010";position:fixed;inset:-60% -10%;z-index:0;pointer-events:none;overflow:hidden;font:700 19px/2.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:22px;color:var(--acc);opacity:.055;writing-mode:vertical-rl;text-orientation:upright;white-space:pre-wrap;animation:matrixrain 22s linear infinite}
 html[data-theme="matrix"] body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,255,65,.025) 4px)}
 @keyframes matrixrain{from{transform:translateY(-12%)}to{transform:translateY(12%)}}
 html[data-theme="matrix"] h1,html[data-theme="matrix"] .forecast,html[data-theme="matrix"] .orbpct,html[data-theme="matrix"] .tile .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-shadow:0 0 14px rgba(0,255,65,.45)}
-html[data-theme="matrix"] .card,html[data-theme="matrix"] #stickybar,html[data-theme="matrix"] nav{box-shadow:0 0 0 1px rgba(0,255,65,.08),0 10px 30px #000c,0 0 24px rgba(0,255,65,.07)}
+html[data-theme="matrix"] .card,html[data-theme="matrix"] #stickybar,html[data-theme="matrix"] #menubtn,html[data-theme="matrix"] .sheet{box-shadow:0 0 0 1px rgba(0,255,65,.08),0 10px 30px #000c,0 0 24px rgba(0,255,65,.07)}
 body.largetext{font-size:18px}
 a{color:var(--acc)}button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:10px 14px;cursor:pointer}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -105,9 +107,36 @@ details .inner{padding:0 16px 16px}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;max-width:736px;margin:0 auto;display:flex;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 14px 34px #0008}
-nav button{flex:1;border:0;background:transparent;border-radius:16px;font-weight:800;color:var(--mut);min-height:52px}
-nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
+#menubtn{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;min-height:56px;min-width:112px;padding:12px 22px;border-radius:99px;font-weight:900;font-size:16px;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);box-shadow:0 14px 34px #0008}
+.headright{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+#gearbtn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+#gearbtn svg{width:24px;height:24px;display:block}
+.sheetback{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55)}
+.sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;max-height:min(84dvh,720px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 22px 54px #000a;color:var(--ink)}
+.sheet[hidden],.sheetback[hidden]{display:none}
+body.sheetopen{overflow:hidden}
+.sheethead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sheethead h2{margin:0;font-size:20px;letter-spacing:.4px}
+.sheetclose{margin-left:auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-weight:900;flex:0 0 auto}
+.sheet h3{margin:16px 0 8px;font-size:14px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut)}
+.menulist{display:grid;gap:8px}
+.menulist button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;font-weight:900;font-size:17px;border-radius:16px;background:var(--card2);color:var(--ink)}
+.menulist button .menusub{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:1px}
+.menulist button .menucheck{margin-left:auto;color:var(--acc);opacity:0;font-size:20px}
+.menulist button.on{background:var(--btn);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.menulist button.on .menucheck{opacity:1}
+.themepick{display:grid;gap:8px}
+.themepick button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;font-weight:900;border-radius:16px;background:var(--card2);color:var(--ink)}
+.themepick button .themecheck{margin-left:auto;color:var(--acc);opacity:0;font-size:19px}
+.themepick button.on{background:var(--btn);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.themepick button.on .themecheck{opacity:1}
+.sw{width:28px;height:28px;border-radius:50%;flex:0 0 auto;border:1px solid var(--line)}
+.sw-matrix{background:radial-gradient(circle at 32% 28%,#f4fff7,#00ff41 45%,#000)}
+.sw-navy{background:radial-gradient(circle at 32% 28%,#fff,#38bdf8 45%,#2e1065)}
+.sw-sunset{background:radial-gradient(circle at 32% 28%,#fff7ed,#fb923c 42%,#f43f5e 72%,#2a0a2e)}
+.sw-mint{background:radial-gradient(circle at 32% 28%,#fff,#5eead4 45%,#042f2e)}
+.sw-light{background:radial-gradient(circle at 32% 28%,#fff,#00e65c 55%,#002b12)}
+@media (orientation:landscape){.sheet{left:auto;right:calc(12px + env(safe-area-inset-right));width:min(460px,92vw);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))}}
 .tab{display:none}.tab.on{display:block}
 .dots{font-size:18px;letter-spacing:3px}.dotr{color:var(--grn)}.dotw{color:var(--red)}
 #pullorb{position:fixed;top:-70px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;z-index:60;opacity:0;background:radial-gradient(circle at 32% 28%,var(--orb-a) 0 6%,var(--orb-b) 14%,var(--orb-c) 34%,var(--orb-d) 58%,var(--orb-e) 82%,var(--orb-f));box-shadow:0 0 28px rgba(var(--glowrgb),.7),inset -8px -10px 18px #0009;pointer-events:none;will-change:top,transform,opacity}
@@ -117,11 +146,11 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
 @keyframes pullspin{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
 .widget{max-width:340px;margin:0 auto;text-align:center;background:linear-gradient(145deg,var(--bg2),var(--card2));color:var(--ink);border:1px solid var(--line);box-shadow:0 0 28px rgba(var(--glowrgb),.18);border-radius:28px;padding:18px}
 .widget .orbmini{margin:0 auto 8px}
-.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:800;display:none;z-index:70}
+.toast{position:fixed;left:50%;bottom:110px;z-index:90;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:800;display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (orientation:landscape) and (min-width:760px){.wrap{max-width:1180px}.landgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.landgrid>.card{margin:0 0 14px}.gaugesplit{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
 @media (max-width:420px){.orbpct{font-size:54px}.forecast{font-size:28px}h1{font-size:26px}}
-@media (forced-colors:active){.card,button,nav,#stickybar{border:1px solid CanvasText}}
+@media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
 </style>
 </head>
 <body>
@@ -133,8 +162,8 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
  <div><h1>The Orb</h1><div class="sub">BTC 15-Minute Analyzer · paper only</div>
  <div class="sub">It predicts where the window ends — not where the market leans.</div></div>
  <div class="spacer"></div>
- <div style="text-align:right"><span class="livepill"><span class="dot stale" id="livedot"></span><span id="livetext">CONNECTING</span></span>
- <div><button id="themebtn" aria-label="Change theme" style="min-height:44px;margin-top:6px">🟢 Matrix</button></div></div>
+ <div class="headright"><button id="gearbtn" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>
+ <span class="livepill"><span class="dot stale" id="livedot"></span><span id="livetext">CONNECTING</span></span></div>
 </header>
 
 <div id="stickybar" role="status" aria-label="Current call summary">
@@ -208,7 +237,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <div class="tile"><div class="k">▲ UP card</div><div class="rows small" id="upcard"></div></div>
    <div class="tile"><div class="k">▼ DOWN card</div><div class="rows small" id="downcard"></div></div>
   </div>
-  <div class="small mut" style="margin-top:8px" id="marketnote">Ask / fair / max / EV need a market feed. Connect one in More — values are never guessed. The forecast itself never uses the ask.</div>
+  <div class="small mut" style="margin-top:8px" id="marketnote">Ask / fair / max / EV need a market feed. Connect one with the gear at the top right — values are never guessed. The forecast itself never uses the ask.</div>
  </div>
  </div>
 
@@ -218,12 +247,12 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
    <path d="M30 165 A130 130 0 0 1 290 165" fill="none" style="stroke:var(--line)" stroke-width="26" stroke-linecap="round"/>
    <path id="gaugearc" d="M30 165 A130 130 0 0 1 290 165" fill="none" stroke="url(#gg)" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 999"/>
    <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--orb-e)"/><stop offset=".55" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--orb-b)"/></linearGradient></defs>
-   <line id="needle" x1="160" y1="165" x2="160" y2="55" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+   <line id="needle" x1="160" y1="165" x2="160" y2="55" style="stroke:var(--ink)" stroke-width="5" stroke-linecap="round"/>
    <circle cx="160" cy="165" r="12" style="fill:var(--acc)" stroke="#fff" stroke-width="4"/>
    <text x="160" y="128" text-anchor="middle" font-size="42" font-weight="900" fill="currentColor" id="gaugepct">—%</text>
    <text x="28" y="188" font-size="13" fill="currentColor">0</text><text x="282" y="188" font-size="13" fill="currentColor">100</text>
   </svg>
-  <div class="small mut">White needle = exact confidence · arc fills to the same % · 65% is a real lean, 80%+ can lock late.</div>
+  <div class="small mut">Needle = exact confidence · arc fills to the same % · 65% is a real lean, 80%+ can lock late.</div>
   </div><div><div style="margin-top:14px"><b>Flip risk</b> <span style="float:right" id="fliplabel">—</span>
    <div class="bar" role="meter" aria-label="Flip risk" id="flipmeter"><i id="flipfill" style="background:linear-gradient(90deg,#34d399,#fbbf24,#fb7185);width:0%"></i></div>
    <div class="small mut" id="flipnote">—</div></div>
@@ -253,7 +282,7 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
 
   <details class="card" id="sec-charts" open><summary>3 · Charts</summary><div class="inner">
    <canvas class="chart" id="coneChart" aria-label="Price chart with forecast cone"></canvas>
-   <div class="legend">White line = BTC price · gold dashed = target · green band = forecast cone to window end · bright dot = forecast end. Touching the target is not settling past it.</div>
+   <div class="legend">Solid line = BTC price · amber dashed = target · shaded band = forecast cone to window end · accent dot = forecast end. Touching the target is not settling past it.</div>
    <div class="rows" id="chartrows" style="margin-top:10px"></div></div></details>
 
   <details class="card" id="sec-evidence"><summary>4 · Record / Evidence</summary><div class="inner"><div class="rows" id="evrows"></div>
@@ -264,10 +293,10 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
 <section class="tab" id="tab-chart" aria-label="Chart">
  <div class="card"><h2>Price · target · forecast cone</h2>
   <canvas class="chart" id="mainChart" aria-label="BTC price chart"></canvas>
-  <div class="legend">White = BTC price (live) · gold dashed = target · green band = 80% forecast cone · inner band = 50% cone · bright dot = forecast end price.</div>
+  <div class="legend">Solid line = BTC price (live) · amber dashed = target · shaded band = 80% forecast cone · inner band = 50% cone · accent dot = forecast end price.</div>
   <div class="rows" id="charttabrows" style="margin-top:10px"></div></div>
  <div class="card"><h2>RSI (14)</h2><canvas class="mini" id="rsiChart" aria-label="RSI chart"></canvas>
-  <div class="legend">Green = RSI · above 70 stretched up · below 30 stretched down. RSI is one input, never the call by itself.</div></div>
+  <div class="legend">Line = RSI · above 70 stretched up · below 30 stretched down. RSI is one input, never the call by itself.</div></div>
 </section>
 
 <section class="tab" id="tab-record" aria-label="Record">
@@ -305,19 +334,6 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
   <p class="small mut">One tap makes a clean card: orb, side, exact %, forecast end, cones, flip risk, state, record. Paper only, losses included.</p>
   <button id="sharebtn2" style="width:100%">Make share card</button></div>
 
- <div class="card"><h2>Market feed (exact Kalshi target)</h2>
-  <p class="small mut">The forecast is market-blind (it never uses the ask), but the target is always the exact Kalshi <code>floor_strike</code> for this window — never estimated. Without the feed, the Orb waits and shows no target or call. The feed also adds ask / fair / max / EV and divergence.</p>
-  <input id="feedurl" type="url" inputmode="url" placeholder="https://your-feed.example" aria-label="Market feed base URL">
-  <div style="display:flex;gap:8px;margin-top:10px"><button id="feedsave" style="flex:1">Save feed</button><button id="feedclear" style="flex:1">Clear</button></div>
-  <div class="small mut" id="feedstatus" style="margin-top:8px"></div></div>
-
- <div class="card"><h2>Settings</h2><div class="rows">
-  <div><span>LOCKED haptic buzz</span><button id="hapticbtn" aria-pressed="true">On</button></div>
-  <div><span>Reduce motion</span><button id="motionbtn" aria-pressed="false">Off</button></div>
-  <div><span>Larger text</span><button id="textbtn" aria-pressed="false">Off</button></div>
-  <div><span>Theme</span><button id="themebtn2">Matrix</button></div>
- </div></div>
-
  <div class="card"><h2>Learn the Orb</h2><div class="rows small">
   <div><span><b>End-price forecast</b></span><span>Median price the Orb expects at close, with 50% and 80% cones. A cone is a range, not a promise.</span></div>
   <div><span><b>LOCKED</b></span><span>Late window, high %, low flip risk, distance holding. Still paper, still can lose.</span></div>
@@ -338,12 +354,40 @@ nav button[aria-selected="true"]{background:var(--btn);color:var(--ink)}
 </main>
 </div>
 
-<nav aria-label="Main tabs">
- <button data-tab="call" aria-selected="true">🔮<br>Call</button>
- <button data-tab="chart" aria-selected="false">〰️<br>Chart</button>
- <button data-tab="record" aria-selected="false">▦<br>Record</button>
- <button data-tab="more" aria-selected="false">•••<br>More</button>
-</nav>
+<button id="menubtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuSheet">☰ Menu</button>
+<div class="sheetback" id="sheetback" hidden></div>
+<section class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+ <div class="sheethead"><h2 id="menuTitle">Menu</h2><button class="sheetclose" type="button" data-close aria-label="Close menu">✕</button></div>
+ <div class="menulist">
+  <button type="button" data-tab="call" class="on" aria-current="page"><span aria-hidden="true">🔮</span><span>Call<span class="menusub">Live forecast, gauges, quiet zone</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="chart"><span aria-hidden="true">〰️</span><span>Chart<span class="menusub">Price, target, forecast cone, RSI</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="record"><span aria-hidden="true">▦</span><span>Record<span class="menusub">Device record + server record</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-tab="more"><span aria-hidden="true">•••</span><span>More<span class="menusub">Widget, share card, Learn, health, about</span></span><span class="menucheck" aria-hidden="true">✓</span></button>
+ </div>
+</section>
+<section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+ <div class="sheethead"><h2 id="settingsTitle">Settings</h2><button class="sheetclose" type="button" data-close aria-label="Close settings">✕</button></div>
+ <h3>Theme</h3>
+ <div class="themepick" role="group" aria-label="Theme">
+  <button type="button" data-theme-choice="matrix" aria-pressed="true" class="on"><span class="sw sw-matrix" aria-hidden="true"></span><span>Matrix <span class="mut small">· default</span></span><span class="themecheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-theme-choice="navy" aria-pressed="false"><span class="sw sw-navy" aria-hidden="true"></span><span>Navy</span><span class="themecheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-theme-choice="sunset" aria-pressed="false"><span class="sw sw-sunset" aria-hidden="true"></span><span>Sunset</span><span class="themecheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-theme-choice="mint" aria-pressed="false"><span class="sw sw-mint" aria-hidden="true"></span><span>Mint</span><span class="themecheck" aria-hidden="true">✓</span></button>
+  <button type="button" data-theme-choice="light" aria-pressed="false"><span class="sw sw-light" aria-hidden="true"></span><span>Light</span><span class="themecheck" aria-hidden="true">✓</span></button>
+ </div>
+ <p class="small mut">Saved on this device. Matrix stays the default until you pick another theme.</p>
+ <h3>Display &amp; alerts</h3>
+ <div class="rows">
+  <div><span>LOCKED haptic buzz</span><button id="hapticbtn" aria-pressed="true">On</button></div>
+  <div><span>Reduce motion</span><button id="motionbtn" aria-pressed="false">Off</button></div>
+  <div><span>Larger text</span><button id="textbtn" aria-pressed="false">Off</button></div>
+ </div>
+ <h3>Market feed (exact Kalshi target)</h3>
+ <p class="small mut">The forecast is market-blind (it never uses the ask), but the target is always the exact Kalshi <code>floor_strike</code> for this window — never estimated. Without the feed, the Orb waits and shows no target or call. The feed also adds ask / fair / max / EV and divergence.</p>
+ <input id="feedurl" type="url" inputmode="url" placeholder="https://your-feed.example" aria-label="Market feed base URL">
+ <div style="display:flex;gap:8px;margin-top:10px"><button id="feedsave" style="flex:1">Save feed</button><button id="feedclear" style="flex:1">Clear</button></div>
+ <div class="small mut" id="feedstatus" style="margin-top:8px"></div>
+</section>
 <div class="toast" id="toast" role="status"></div>
 <div class="sr" aria-live="polite" id="announcer"></div>
 <script>
@@ -921,9 +965,9 @@ function drawPrice(cv,c,cone){const s=setupCanvas(cv);if(!s)return;const{x,w,h}=
  x.fillStyle=T.amb;x.font='bold 12px sans-serif';x.fillText('target '+fmt$(c.target),12,Y(c.target)-6);
  x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=6;x.lineJoin='round';x.beginPath();
  cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
- x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();
+ x.strokeStyle=T.ink;x.lineWidth=3;x.beginPath();
  cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
- x.fillStyle='#fff';x.beginPath();x.arc(X(cs.length-1),Y(c.spot),5,0,7);x.fill();
+ x.fillStyle=T.ink;x.beginPath();x.arc(X(cs.length-1),Y(c.spot),5,0,7);x.fill();
  x.font='bold 13px sans-serif';x.fillText(fmt$(c.spot),Math.min(w-180,Math.max(8,X(cs.length-1)-96)),Y(c.spot)-10)}
 function drawRsi(){const cv=$('rsiChart');const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s,T=themeColors();
  const closes=S.candles.map(c=>c.c);const pts=[];for(let i=15;i<closes.length;i++){const r=rsi(closes.slice(0,i+1));if(r!=null)pts.push(r)}
@@ -954,11 +998,11 @@ function setMode(m){S.mode=m;store.set('orbMode',m);
 function setView(v){S.view=v;store.set('orbView',v);
  $('viewCond').setAttribute('aria-pressed',v==='condensed');$('viewFull').setAttribute('aria-pressed',v==='full');
  $('fullwrap').hidden=v!=='full';render()}
-function setTheme(t){if(!['matrix','navy','light'].includes(t))t='matrix';S.theme=t;store.set('orbThemeV2',t);document.documentElement.dataset.theme=t;
- const label={matrix:'🟢 Matrix',navy:'🌌 Navy',light:'☀️ Light'}[t];
- $('themebtn').textContent=label;$('themebtn2').textContent=label.replace(/^\S+ /,'');
- const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t==='light'?'#eaffef':t==='navy'?'#07142e':'#000000';render()}
-function cycleTheme(){setTheme(S.theme==='matrix'?'navy':S.theme==='navy'?'light':'matrix')}
+const THEME_META={matrix:'#000000',navy:'#07142e',sunset:'#1d0a18',mint:'#04241e',light:'#eaffef'};
+function setTheme(t){if(!THEME_META[t])t='matrix';S.theme=t;store.set('orbThemeV2',t);document.documentElement.dataset.theme=t;
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>{const on=b.dataset.themeChoice===t;
+  b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)});
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=THEME_META[t];render()}
 $('modeEarly').onclick=()=>setMode('early');$('modePatient').onclick=()=>setMode('patient');
 /* quiet zone controls: persisted, display only */
 qzPaintSettings();
@@ -966,11 +1010,39 @@ $('qzToggle').onclick=()=>{QZSET.on=!QZSET.on;store.set('orbQuietZone',QZSET);qz
 $('qzSlider').addEventListener('input',e=>{QZSET.amount=clamp(Math.round(+e.target.value)||40,1,100);
  store.set('orbQuietZone',QZSET);qzPaintSettings();render()});
 $('viewCond').onclick=()=>setView('condensed');$('viewFull').onclick=()=>setView('full');
-$('themebtn').onclick=cycleTheme;
-$('themebtn2').onclick=cycleTheme;
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
- document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));render()});
+/* floating Menu + gear sheets: one sheet at a time, Esc/backdrop/close
+   dismiss, selection closes, focus returns to the opener */
+let sheetOpener=null;
+function openSheet(id,opener){closeSheets(false);sheetOpener=opener;
+ const sh=$(id);sh.hidden=false;$('sheetback').hidden=false;document.body.classList.add('sheetopen');
+ $('menubtn').setAttribute('aria-expanded',id==='menuSheet');
+ $('gearbtn').setAttribute('aria-expanded',id==='settingsSheet');
+ const first=id==='menuSheet'?sh.querySelector('[data-tab].on')||sh.querySelector('[data-tab]'):sh.querySelector('[data-close]');
+ if(first)first.focus()}
+function closeSheets(refocus=true){const wasOpen=!$('menuSheet').hidden||!$('settingsSheet').hidden;
+ $('menuSheet').hidden=true;$('settingsSheet').hidden=true;$('sheetback').hidden=true;
+ document.body.classList.remove('sheetopen');
+ $('menubtn').setAttribute('aria-expanded','false');$('gearbtn').setAttribute('aria-expanded','false');
+ if(wasOpen&&refocus&&sheetOpener)sheetOpener.focus();sheetOpener=null}
+$('menubtn').onclick=()=>openSheet('menuSheet',$('menubtn'));
+$('gearbtn').onclick=()=>openSheet('settingsSheet',$('gearbtn'));
+$('sheetback').onclick=()=>closeSheets();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheets());
+document.addEventListener('keydown',e=>{
+ const sh=!$('menuSheet').hidden?$('menuSheet'):!$('settingsSheet').hidden?$('settingsSheet'):null;
+ if(!sh)return;
+ if(e.key==='Escape'){e.preventDefault();closeSheets();return}
+ if(e.key!=='Tab')return;
+ const f=[...sh.querySelectorAll('button,input,[tabindex]')].filter(el=>!el.disabled&&el.getClientRects().length);
+ if(!f.length)return;const first=f[0],last=f[f.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeChoice));
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);
+  if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));
+ closeSheets();render()});
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const el=$(b.dataset.jump);el.open=true;
  el.scrollIntoView({behavior:document.body.classList.contains('reducemotion')?'auto':'smooth',block:'start'})});
 const openState=store.get('orbFullOpen',{});
@@ -1046,7 +1118,7 @@ let pullId=null,pullX=0,pullY=0,pullDy=0,pullReady=false,pullBusy=false;
 function pullHide(){pullEl.classList.add('settle');pullEl.classList.remove('ready','spin');
  pullEl.style.top='-70px';pullEl.style.opacity='0';
  setTimeout(()=>{pullEl.classList.remove('settle');pullEl.style.transform='translateX(-50%)'},300)}
-addEventListener('touchstart',e=>{if(pullBusy||e.touches.length!==1||scrollY>0)return;
+addEventListener('touchstart',e=>{if(pullBusy||document.body.classList.contains('sheetopen')||e.touches.length!==1||scrollY>0)return;
  pullId=e.touches[0].identifier;pullX=e.touches[0].clientX;pullY=e.touches[0].clientY;
  pullDy=0;pullReady=false;pullEl.classList.remove('settle','ready','spin')},{passive:true});
 addEventListener('touchmove',e=>{if(pullId==null||pullBusy)return;
@@ -1116,7 +1188,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 <script>
 (function(){
 "use strict";
-var CFG={"key":"orbBotModeV1","adapter":"orb","accent":"#00c853","onAccent":"#001a08","panelBg":"rgba(0,255,65,.08)","anchor":"#tab-call .card","more":"#tab-more","extraCss":""};
+var CFG={"key":"orbBotModeV1","adapter":"orb","accent":"var(--acc)","onAccent":"var(--bg)","panelBg":"color-mix(in srgb,var(--acc) 8%,transparent)","anchor":"#tab-call .card","more":"#tab-more","extraCss":""};
 var MODES=[
 ["live","Live","Real-time call view, updating as the window moves. Your tier still controls live access."],
 ["delayed","Delayed","Previous settled window — history, not live."],
