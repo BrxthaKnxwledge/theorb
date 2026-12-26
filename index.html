@@ -6,22 +6,31 @@
 <meta name="theme-color" content="#000000">
 <title>The Orb — BTC 15-Minute Analyzer</title>
 <meta name="description" content="The Orb: paper-only BTC 15-minute end-price forecaster. It predicts where the window ends, not where the market leans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="orb.png">
 <link rel="apple-touch-icon" href="orb.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#000000;--bg2:#001407;--card:#02150a;--card2:#03220f;--ink:#dcffe6;--mut:#7ee2a0;--line:#116b31;--acc:#00ff41;--vio:#00e676;--pink:#ff5c8a;--grn:#00ff41;--red:#ff4d6d;--amb:#ffd60a;--btn:#06401c;--orb-a:#f4fff7;--orb-b:#baffc9;--orb-c:#00ff41;--orb-d:#00b33c;--orb-e:#005f24;--orb-f:#000000;--glowrgb:0,255,65}
+:root{--font-body:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--font-display:"Orbitron","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--bg:#000000;--bg2:#001407;--card:#02150a;--card2:#03220f;--ink:#dcffe6;--mut:#7ee2a0;--line:#116b31;--acc:#00ff41;--vio:#00e676;--pink:#ff5c8a;--grn:#00ff41;--red:#ff4d6d;--amb:#ffd60a;--btn:#06401c;--orb-a:#f4fff7;--orb-b:#baffc9;--orb-c:#00ff41;--orb-d:#00b33c;--orb-e:#005f24;--orb-f:#000000;--glowrgb:0,255,65}
 html[data-theme="navy"]{--bg:#07142e;--bg2:#0b1f45;--card:#0e2650;--card2:#123064;--ink:#f2f6ff;--mut:#a9bde0;--line:#27498c;--acc:#7dd3fc;--vio:#a78bfa;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#16407f;--orb-a:#ffffff;--orb-b:#bae6fd;--orb-c:#38bdf8;--orb-d:#818cf8;--orb-e:#7c3aed;--orb-f:#2e1065;--glowrgb:56,189,248}
 html[data-theme="light"]{--bg:#eaffef;--bg2:#d7ffe0;--card:#ffffff;--card2:#ecfff1;--ink:#052e16;--mut:#27784a;--line:#8fd6a8;--acc:#008f2f;--vio:#00a651;--pink:#db2777;--grn:#047857;--red:#be123c;--amb:#b45309;--btn:#c9f7d4;--orb-a:#ffffff;--orb-b:#d9ffe3;--orb-c:#00e65c;--orb-d:#00b33c;--orb-e:#006b2a;--orb-f:#002b12;--glowrgb:0,180,70}
 html[data-theme="sunset"]{--bg:#1d0a18;--bg2:#3b1030;--card:#2e1226;--card2:#3f1832;--ink:#fff3e8;--mut:#f0b8a6;--line:#7a3355;--acc:#ff8a5c;--vio:#c084fc;--pink:#ff6b9d;--grn:#2ee6a8;--red:#ff3b6b;--amb:#ffd60a;--btn:#5c2140;--orb-a:#fff7ed;--orb-b:#fed7aa;--orb-c:#fb923c;--orb-d:#f43f5e;--orb-e:#7e22ce;--orb-f:#2a0a2e;--glowrgb:251,146,60}
 html[data-theme="mint"]{--bg:#04241e;--bg2:#063a30;--card:#07332b;--card2:#0a4438;--ink:#eafff8;--mut:#9fe8d2;--line:#14665a;--acc:#5eead4;--vio:#6ee7b7;--pink:#f9a8d4;--grn:#34d399;--red:#fb7185;--amb:#fbbf24;--btn:#0b5749;--orb-a:#ffffff;--orb-b:#ccfbf1;--orb-c:#5eead4;--orb-d:#14b8a6;--orb-e:#0f766e;--orb-f:#042f2e;--glowrgb:94,234,212}
 html,body{overscroll-behavior-y:none}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 520px at 50% -120px,color-mix(in srgb,var(--acc) 16%,transparent),transparent 65%),linear-gradient(180deg,var(--bg2),var(--bg) 340px);color:var(--ink);padding-bottom:96px;min-height:100vh}
-html[data-theme="matrix"] body::before{content:"101001 010110 111000 001011 100101 011010 110010 010101 001110 101100 010011 111010";position:fixed;inset:-60% -10%;z-index:0;pointer-events:none;overflow:hidden;font:700 19px/2.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:22px;color:var(--acc);opacity:.055;writing-mode:vertical-rl;text-orientation:upright;white-space:pre-wrap;animation:matrixrain 22s linear infinite}
+body{margin:0;overflow-x:clip;font-family:var(--font-body);font-variant-numeric:tabular-nums;background:radial-gradient(900px 520px at 50% -120px,color-mix(in srgb,var(--acc) 16%,transparent),transparent 65%),linear-gradient(180deg,var(--bg2),var(--bg) 340px);color:var(--ink);padding-bottom:96px;min-height:100vh}
+html[data-theme="matrix"] body::before{content:"101001 010110 111000 001011 100101 011010 110010 010101 001110 101100 010011 111010";position:fixed;inset:-60% -10%;z-index:0;pointer-events:none;overflow:hidden;font:700 19px/2.1 var(--font-body);letter-spacing:22px;color:var(--acc);opacity:.055;writing-mode:vertical-rl;text-orientation:upright;white-space:pre-wrap;animation:matrixrain 22s linear infinite}
 html[data-theme="matrix"] body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,255,65,.025) 4px)}
 @keyframes matrixrain{from{transform:translateY(-12%)}to{transform:translateY(12%)}}
-html[data-theme="matrix"] h1,html[data-theme="matrix"] .forecast,html[data-theme="matrix"] .orbpct,html[data-theme="matrix"] .tile .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-shadow:0 0 14px rgba(0,255,65,.45)}
+h1,h2,h3,details.card>summary,.orbside,.state,#stickybar .side{font-family:var(--font-display)}
+.forecast,.orbpct,.tile .v,#stickybar,#menubtn,.menulist button,.themepick button{font-family:var(--font-body);font-variant-numeric:tabular-nums}
+html[data-theme="matrix"] h1,html[data-theme="matrix"] .forecast,html[data-theme="matrix"] .orbpct,html[data-theme="matrix"] .tile .v{text-shadow:0 0 14px rgba(0,255,65,.45)}
+.rows>div>*{min-width:0}.rows b,.tile .v,.forecast{overflow-wrap:anywhere}
+header>div:nth-child(2),.tile,.menulist button>span:nth-child(2),.themepick button>span:nth-child(2){min-width:0}
+.sub,.menulist button,.themepick button{overflow-wrap:anywhere}
+button,input,select,textarea{font-family:inherit}
 html[data-theme="matrix"] .card,html[data-theme="matrix"] #stickybar,html[data-theme="matrix"] #menubtn,html[data-theme="matrix"] .sheet{box-shadow:0 0 0 1px rgba(0,255,65,.08),0 10px 30px #000c,0 0 24px rgba(0,255,65,.07)}
 body.largetext{font-size:18px}
 a{color:var(--acc)}button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:10px 14px;cursor:pointer}
@@ -30,7 +39,7 @@ input{font:inherit;width:100%;min-height:44px;border-radius:12px;border:1px soli
 .wrap{max-width:760px;margin:0 auto;padding:12px;position:relative;z-index:1}
 header{display:flex;align-items:center;gap:12px;padding:6px 2px 10px}
 .orbmini{width:52px;height:52px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle at 32% 28%,var(--orb-a) 0 6%,var(--orb-b) 14%,var(--orb-c) 34%,var(--orb-d) 58%,var(--orb-e) 82%,var(--orb-f) 100%);box-shadow:0 0 24px rgba(var(--glowrgb),.55),inset -10px -12px 24px #0009}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:30px;margin:0;letter-spacing:.5px}
+h1{font-size:28px;font-weight:800;margin:0;letter-spacing:1.5px;line-height:1.15;overflow-wrap:anywhere}
 .sub{color:var(--mut);font-size:13px;margin-top:2px}
 .spacer{flex:1}.livepill{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;color:var(--acc)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--grn);animation:pulse 1.2s infinite}
@@ -40,7 +49,7 @@ body.reducemotion *,body.reducemotion::before{animation:none!important;transitio
 #stickybar{flex-wrap:wrap;position:sticky;top:8px;z-index:30;display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 8px 24px #0006}
 #stickybar .side{font-size:20px}#stickybar .mut{color:var(--mut);font-weight:600;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 10px 28px #0005}
-.card h2{margin:0 0 10px;font-size:15px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut)}
+.card h2{margin:0 0 10px;font-size:14px;line-height:1.45;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);overflow-wrap:anywhere}
 .toggle{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
 .toggle button{flex:1;border:0;background:transparent;border-radius:12px;font-weight:800;color:var(--mut)}
 .toggle button[aria-pressed="true"]{background:var(--btn);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
@@ -77,8 +86,8 @@ body.reducemotion *,body.reducemotion::before{animation:none!important;transitio
 .orbpct{font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(var(--glowrgb),.75),0 3px 18px #000c;line-height:1}
 .orbside{font-size:19px;font-weight:900;letter-spacing:2px;color:var(--orb-b);text-shadow:0 0 12px rgba(var(--glowrgb),.7),0 2px 10px #000}
 .state{font-size:24px;font-weight:900;margin:10px 0 2px}.up{color:var(--grn)}.down{color:var(--red)}.amb{color:var(--amb)}
-.forecast{font-family:Georgia,serif;font-size:34px;font-weight:700;margin:6px 0 2px}
-.mut{color:var(--mut)}.small{font-size:13px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.forecast{font-size:32px;font-weight:800;margin:6px 0 2px;line-height:1.2}
+.mut{color:var(--mut)}.small{font-size:13px}.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .tile{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px}
 .tile .k{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);font-weight:800}
 .tile .v{font-size:22px;font-weight:900;margin-top:4px}.tile .n{font-size:12px;color:var(--mut);margin-top:2px}
@@ -104,6 +113,11 @@ details .inner{padding:0 16px 16px}
 #newspill.high{background:#fdba74;color:#431407;border-color:#ea580c}
 #newspill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
 #newsdetail{display:none;margin-top:10px;text-align:left}
+#flippill{width:100%;text-align:left;font-weight:800;border-radius:99px;margin-top:10px;background:var(--card2)}
+#flippill.watch{background:#fde68a;color:#451a03;border-color:#f59e0b}
+#flippill.high{background:#fdba74;color:#431407;border-color:#ea580c}
+#flippill.severe{background:#fda4af;color:#4c0519;border-color:#e11d48}
+#flipdetail{display:none;margin-top:10px;text-align:left}
 canvas.chart{width:100%;height:300px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 canvas.mini{width:100%;height:110px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .legend{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
@@ -148,7 +162,7 @@ body.sheetopen{overflow:hidden}
 .widget .orbmini{margin:0 auto 8px}
 .toast{position:fixed;left:50%;bottom:110px;z-index:90;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:800;display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (orientation:landscape) and (min-width:760px){.wrap{max-width:1180px}.landgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.landgrid>.card{margin:0 0 14px}.gaugesplit{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
+@media (orientation:landscape) and (min-width:760px){.wrap{max-width:1180px}.landgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.landgrid>.card{margin:0 0 14px}.gaugesplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}}
 @media (max-width:420px){.orbpct{font-size:54px}.forecast{font-size:28px}h1{font-size:26px}}
 @media (forced-colors:active){.card,button,#menubtn,.sheet,#stickybar{border:1px solid CanvasText}}
 </style>
@@ -224,6 +238,8 @@ body.sheetopen{overflow:hidden}
   <div id="rugdetail" class="small" style="text-align:left"></div>
   <button id="newspill" aria-expanded="false" aria-controls="newsdetail">📰 News context (shadow) — collecting…</button>
   <div id="newsdetail" class="small"></div>
+  <button id="flippill" aria-expanded="false" aria-controls="flipdetail">📡 Flip Radar (shadow) — collecting…</button>
+  <div id="flipdetail" class="small"></div>
  </div>
 
  <div class="card">
@@ -351,6 +367,7 @@ body.sheetopen{overflow:hidden}
   <div><span><b>Flip risk</b></span><span>Chance the other side settles. High flip risk = fragile lead.</span></div>
   <div><span><b>Divergence</b></span><span>Orb % minus market %. Big gap = the Orb disagrees with the price — information, not proof.</span></div>
   <div><span><b>News context (shadow)</b></span><span>Macro releases, options expiry, weekly close, sentiment extremes, ETF context, and liquidations — scored as risk only. Shadow means it shows the confidence downgrade it <i>would</i> apply (−2/−5/−9 pts toward 50%) but does not move the live %, side, state, or paper call while evidence collects. It can never pick a direction. Unavailable feeds score 0 and say so.</span></div>
+  <div><span><b>Flip Radar (shadow)</b></span><span>Early-warning flip probability by minute 11 and by settlement, from distance vs remaining volatility/time, velocity/acceleration, flow/CVD divergence, order-book depth/walls, RSI/MACD/EMA slope, cross-exchange lead, funding/open interest/liquidations, and news shadow. Shadow only: it never moves the live %, forecast, PAPER call, or canonical server record. Snapshots log locally and grade for Brier/calibration evidence; unavailable feeds are labeled, never invented.</span></div>
   <div><span><b>Max price</b></span><span>Most worth paying after fees and a safety margin. Ask above max = bad price, however good the read.</span></div>
  </div></div>
 
@@ -420,7 +437,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={spot:null,spotT:0,spotSrc:'',cb:null,kr:null,candles:[],tape:null,tapeT:0,mkt:null,mktT:0,
  mode:store.get('orbMode','early'),view:store.get('orbView','condensed'),
  theme:store.get('orbThemeV2','matrix'),haptics:store.get('orbHaptics',true),
- news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},
+ news:{macro:null,fng:null,liq:null,etf:null,fetchedAt:0},depth:null,depthPrev:null,deriv:null,flipAnnounced:{},
  feed:(()=>{const f=store.get('orbFeed','');return f==='off'?'':(f||'https://orb-market-proxy.marquezmcd1.workers.dev')})(),firstSeen:{},lastState:'',errs:store.get('orbErrs',[]),sig:{}};
 /* ---- Quiet zone (display only): Early + Live view. While BTC hovers
    within $X of the exact target, either side, the Orb shows OBSERVING
@@ -469,8 +486,35 @@ async function pollMarket(){if(!S.feed){S.mkt=null;return}try{
  S.mkt=ms[0]||null;if(S.mkt)S.mktT=Date.now();
  }catch(e){if(S.mkt&&new Date(S.mkt.close_time)<=Date.now())S.mkt=null}}
 async function refreshAll(){render();
- await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews()]);render()}
+ await Promise.allSettled([pollSpot(true),pollCandles(),pollTape(),pollMarket(),pollNews(),pollDepth(),pollDeriv()]);render()}
 
+/* ---- Flip Radar shadow feeds: depth/walls + funding/OI ----
+   Public, defensive parsing. Failure = unavailable, never guessed.
+   Shadow only: nothing here moves the live %, forecast, or PAPER call. */
+let depthBusy=false;
+async function pollDepth(){if(depthBusy)return;depthBusy=true;try{
+ const d=await jget('https://api.exchange.coinbase.com/products/BTC-USD/book?level=2',6000);
+ const spot=S.spot||parseFloat((d.bids&&d.bids[0]&&d.bids[0][0])||0);
+ if(spot>0&&Array.isArray(d.bids)&&Array.isArray(d.asks)){
+  const band=75;let bidVol=0,askVol=0,bidWall=0,askWall=0,bidWallPx=null,askWallPx=null;
+  for(const r of d.bids){const px=parseFloat(r[0]),sz=parseFloat(r[1]);if(!isFinite(px)||!isFinite(sz))continue;
+   if(spot-px<=band&&px<=spot){bidVol+=sz;if(sz>bidWall){bidWall=sz;bidWallPx=px}}}
+  for(const r of d.asks){const px=parseFloat(r[0]),sz=parseFloat(r[1]);if(!isFinite(px)||!isFinite(sz))continue;
+   if(px-spot<=band&&px>=spot){askVol+=sz;if(sz>askWall){askWall=sz;askWallPx=px}}}
+  if(bidVol+askVol>0){S.depthPrev=S.depth;
+   S.depth={bidVol,askVol,bidWall,askWall,bidWallPx,askWallPx,band,t:Date.now()}}}
+ }catch(e){}depthBusy=false}
+let derivBusy=false;
+async function pollDeriv(){if(derivBusy)return;derivBusy=true;try{
+ const [f,o]=await Promise.allSettled([
+  jget('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP',8000),
+  jget('https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP',8000)]);
+ const prev=S.deriv||{};let funding=prev.funding??null,oi=prev.oi??null,oiPrev=prev.oiPrev??null,oiT=prev.oiT||0;
+ if(f.status==='fulfilled'){const v=parseFloat(((f.value.data||[])[0]||{}).fundingRate);if(isFinite(v))funding=v}
+ if(o.status==='fulfilled'){const row=(o.value.data||[])[0]||{};const v=parseFloat(row.oiCcy||row.oi);
+  if(isFinite(v)&&v>0){if(oi!=null&&Math.abs(v-oi)>0){oiPrev=oi;oiT=Date.now()}oi=v}}
+ if(funding!=null||oi!=null)S.deriv={funding,oi,oiPrev,oiT,t:Date.now()};
+ }catch(e){}derivBusy=false}
 /* ---- news context SHADOW: risk downgrade only, never direction ----
    Macro/expiry/weekly, sentiment, ETF, liquidations. The score takes NO
    side input, so it cannot favor UP or DOWN by construction. Shadow =
@@ -497,7 +541,7 @@ async function pollNews(){if(newsBusy)return;newsBusy=true;
     if(!isFinite(ts)||!isFinite(sz)||!isFinite(px))continue;
     const usd=sz*0.01*px;if(ts>newest)newest=ts;
     if(ts>=nowS-3600){tot+=usd;n++;if(x.posSide==='long')long+=usd;else if(x.posSide==='short')short+=usd}}
-   if(newest)S.news.liq={total:tot,imbalance:tot?Math.abs(long-short)/tot:null,n,
+   if(newest)S.news.liq={total:tot,long,short,imbalance:tot?Math.abs(long-short)/tot:null,n,
     stale:(nowS-newest)>600};
   }).catch(()=>{})];
  await Promise.allSettled(jobs);S.news.fetchedAt=Date.now();newsBusy=false;render()}
@@ -580,6 +624,178 @@ function sigma1m(cs){const r=[];for(let i=1;i<cs.length;i++)if(cs[i-1].c>0)r.pus
 function effRatio(cs,n){const tail=cs.slice(-(n||20));if(tail.length<5)return null;
  let path=0;for(let i=1;i<tail.length;i++)path+=Math.abs(tail[i].c-tail[i-1].c);
  return path>0?Math.abs(tail[tail.length-1].c-tail[0].c)/path:null}
+
+/* ---- Flip Radar SHADOW: early flip probability, before the flip ----
+   Anchored on the live flip risk, shifted in logit space by leading
+   indicators pointing at the OTHER side. Shadow only: it never moves
+   the live %, side, forecast, state, PAPER call, or canonical server
+   record. Unavailable inputs contribute 0 and are labeled. */
+function macdHist(closes){if(closes.length<35)return null;
+ const emaSeries=(vals,n)=>{const k=2/(n+1);let e=vals.slice(0,n).reduce((a,b)=>a+b,0)/n;const out=[e];
+  for(let i=n;i<vals.length;i++){e=vals[i]*k+e*(1-k);out.push(e)}return out};
+ const e12=emaSeries(closes,12),e26=emaSeries(closes,26);
+ const macd=e26.map((v,i)=>e12[i+14]-v);if(macd.length<9)return null;
+ const sig=emaSeries(macd,9);const hist=macd.slice(8).map((v,i)=>v-sig[i]);
+ return hist.length?hist:null}
+function flipRadarCalc(a){
+ /* a: {side,conf,flip,dist,z,spread,mins,spot,target,cs,closes,r,e9,
+       tape,cb,kr,depth,depthPrev,deriv,news,newsShadow,yesAsk,noAsk} */
+ const sideSign=a.side==='UP'?1:-1,flipSide=a.side==='UP'?'DOWN':'UP';
+ const toward=v=>clamp(-v*sideSign,-1,1); /* +1 = fully toward flip side */
+ const F=[];const add=(name,score,weight,detail,avail)=>{
+  F.push({name,score:avail?clamp(score,-1,1):0,weight,detail,avail:!!avail,
+   pts:avail?clamp(score,-1,1)*weight:0})};
+ /* 1) distance vs remaining vol/time: fragile lead flips easier */
+ const frag=clamp(Math.exp(-Math.abs(a.z)*1.15),0,1);
+ add('Distance vs remaining move',frag*2-1,.34,
+  'z '+a.z.toFixed(2)+' · typical remaining ≈ $'+a.spread.toFixed(0)+' · '+a.mins.toFixed(1)+'m left',true);
+ /* 2) velocity + acceleration toward target/flip */
+ const cs=a.cs,cl=a.closes;let vel=null,acc=null;
+ if(cl.length>=6){const v1=(cl[cl.length-1]-cl[cl.length-4])/3;
+  const v0=(cl[cl.length-4]-cl[cl.length-7]||cl[cl.length-4])/3;vel=v1;acc=v1-v0}
+ const velScore=vel==null?0:toward(clamp(vel*Math.max(a.mins,1)/Math.max(a.spread,1),-1,1));
+ add('Velocity toward flip',velScore,.30,vel==null?'collecting candles':
+  (vel>=0?'+':'−')+'$'+Math.abs(vel).toFixed(1)+'/min'+(velScore>.15?' · heading at the target':velScore<-.15?' · heading away':' · sideways'),vel!=null);
+ const accScore=acc==null?0:toward(clamp(acc*8/Math.max(a.spread,1),-1,1));
+ add('Acceleration',accScore,.18,acc==null?'collecting candles':
+  (acc>=0?'+':'−')+'$'+Math.abs(acc).toFixed(1)+'/min² '+(accScore>.15?'· speeding toward flip':accScore<-.15?'· speeding away':'· steady'),acc!=null);
+ /* 3) flow + CVD divergence */
+ const flow=a.tape?clamp((a.tape.buy-.5)*2.4,-1,1):null;
+ let cvdScore=null,cvdDetail='collecting candles';
+ if(cs.length>=12){const signed=cs.slice(-12).map(c=>{const rg=Math.max(c.h-c.l,.01);
+   return clamp((c.c-c.o)/rg,-1,1)*(c.v||0)});
+  const cvdNow=signed.slice(-6).reduce((x,y)=>x+y,0),cvdPrev=signed.slice(0,6).reduce((x,y)=>x+y,0);
+  const pxMove=cl[cl.length-1]-cl[cl.length-7];
+  const cvdDir=clamp((cvdNow-cvdPrev)/Math.max(1,Math.abs(cvdNow)+Math.abs(cvdPrev)),-1,1);
+  const diverge=(pxMove*sideSign>0&&cvdDir*sideSign<0)||(pxMove*sideSign<0&&cvdDir*sideSign>0);
+  cvdScore=toward(cvdDir)*(diverge?1:.55);
+  cvdDetail='signed-volume proxy '+(cvdDir>=0?'buying':'selling')+(diverge?' · diverging from price':' · confirming price')}
+ add('Buyers/sellers flow',flow==null?0:toward(flow),.26,
+  flow==null?'tape unavailable — not guessed':Math.round(a.tape.buy*100)+'% buyers, last '+a.tape.n+' trades',flow!=null);
+ add('CVD divergence',cvdScore||0,.22,cvdDetail,cvdScore!=null);
+ /* 4) depth / walls (Coinbase book snapshot; thinning vs prior poll) */
+ let depthScore=null,depthDetail='order book unavailable — not guessed';
+ if(a.depth&&Date.now()-a.depth.t<30000){const d=a.depth,tot=d.bidVol+d.askVol;
+  const imb=tot?(d.bidVol-d.askVol)/tot:0;
+  const wall=(d.bidWall+d.askWall)>0?(d.bidWall-d.askWall)/(d.bidWall+d.askWall):0;
+  let thin=0,thinTxt='';
+  if(a.depthPrev){const pd=a.depthPrev;
+   const sideWall=a.side==='UP'?d.bidWall:d.askWall,prevWall=a.side==='UP'?pd.bidWall:pd.askWall;
+   if(prevWall>0){thin=clamp((prevWall-sideWall)/prevWall,-1,1);
+    thinTxt=' · '+(a.side==='UP'?'bid':'ask')+' wall '+(thin>.1?'thinning':thin<-.1?'building':'steady')}}
+  depthScore=clamp(toward(clamp(imb*.7+wall*.3,-1,1))*.75+thin*.45,-1,1);
+  depthDetail='within $'+d.band+': bids '+d.bidVol.toFixed(1)+' vs asks '+d.askVol.toFixed(1)+' BTC'+thinTxt+' · one venue'}
+ add('Depth / walls',depthScore||0,.24,depthDetail,depthScore!=null);
+ /* 5) RSI / MACD / EMA slope turning */
+ let rsiScore=null;
+ if(a.r!=null&&cl.length>=16){const rPrev=rsi(cl.slice(0,-3));
+  if(rPrev!=null)rsiScore=toward(clamp((a.r-rPrev)/12,-1,1))}
+ add('RSI slope',rsiScore||0,.16,a.r==null?'RSI collecting':'RSI '+a.r.toFixed(1)+(rsiScore>.15?' · turning toward flip':rsiScore<-.15?' · turning away':' · flat'),rsiScore!=null);
+ const hist=macdHist(cl);let macdScore=null;
+ if(hist&&hist.length>=4){const slope=(hist[hist.length-1]-hist[hist.length-4])/3;
+  macdScore=toward(clamp(slope/Math.max(a.spot*.00004,.01),-1,1))}
+ add('MACD histogram slope',macdScore||0,.18,macdScore==null?'MACD collecting':'histogram '+(macdScore>.15?'curling toward flip':macdScore<-.15?'curling away':'flat'),macdScore!=null);
+ let emaScore=null;
+ if(cl.length>=24){const eNow=ema(cl,9),ePrev=ema(cl.slice(0,-3),9);
+  if(eNow&&ePrev)emaScore=toward(clamp((eNow-ePrev)/Math.max(a.spread*.25,1),-1,1))}
+ add('EMA9 slope',emaScore||0,.16,emaScore==null?'EMA collecting':'EMA9 '+(emaScore>.15?'bending toward flip':emaScore<-.15?'bending away':'flat'),emaScore!=null);
+ /* 6) cross-exchange lead (Coinbase vs Kraken gap, weak proxy) */
+ let xScore=null;
+ if(a.cb&&a.kr)xScore=toward(clamp((a.cb-a.kr)/25,-1,1));
+ add('Cross-exchange lead',xScore||0,.12,xScore==null?'one venue unavailable — not guessed':
+  'Coinbase−Kraken '+(a.cb-a.kr>=0?'+':'−')+'$'+Math.abs(a.cb-a.kr).toFixed(2)+' · lead proxy only',xScore!=null);
+ /* 7) funding / OI / liquidations / news shadow */
+ let fundScore=null,fundDetail='funding unavailable — not guessed';
+ if(a.deriv&&a.deriv.funding!=null){const f=a.deriv.funding;
+  /* crowded side pays: positive funding = crowded longs, fragile UP */
+  fundScore=clamp((a.side==='UP'?f:-f)/.0005,-1,1);
+  fundDetail='funding '+(f*100).toFixed(4)+'%'+(Math.abs(f)>=.0003?' · crowded '+(f>0?'longs':'shorts'):' · not crowded')+' · OKX swap'}
+ add('Funding crowding',fundScore||0,.14,fundDetail,fundScore!=null);
+ let oiScore=null,oiDetail='open interest unavailable — not guessed';
+ if(a.deriv&&a.deriv.oi!=null){oiDetail='OI '+Math.round(a.deriv.oi).toLocaleString()+' BTC · OKX swap';
+  if(a.deriv.oiPrev){const chg=(a.deriv.oi-a.deriv.oiPrev)/a.deriv.oiPrev;
+   oiScore=clamp(Math.abs(chg)/.01,0,1)*.6; /* rising/falling OI = fuel either way, mild */
+   oiDetail+=' · '+(chg>=0?'+':'')+(chg*100).toFixed(2)+'% since prior poll'}}
+ add('Open interest fuel',oiScore||0,.08,oiDetail,oiScore!=null);
+ let liqScore=null,liqDetail='liquidations unavailable — not guessed';
+ const liq=a.news&&a.news.liq;
+ if(liq&&!liq.stale&&liq.total>0){const dir=(liq.short-liq.long)/liq.total; /* short liq pushes up */
+  liqScore=toward(clamp(dir*1.4,-1,1))*clamp(liq.total/1e6,.25,1);
+  liqDetail='OKX 1h $'+Math.round(liq.total).toLocaleString()+' · '+(dir>=0?'shorts squeezed (up pressure)':'longs flushed (down pressure)')+' · one venue'}
+ else if(liq&&liq.stale)liqDetail='liquidations stale — scored 0, not guessed';
+ add('Liquidation pressure',liqScore||0,.16,liqDetail,liqScore!=null);
+ const ns=a.newsShadow;
+ add('News context (shadow)',clamp(ns.score/100,0,1)*.8,.12,
+  ns.level+' '+ns.score+'/100 · risk only, never direction',true);
+ /* combine: logit shift from live flip anchor, capped */
+ const base=clamp(a.flip/100,.02,.98);
+ const shift=clamp(F.reduce((x,f)=>x+f.pts,0),-1.1,1.1);
+ const logit=Math.log(base/(1-base))+shift;
+ const pSettle=clamp(1/(1+Math.exp(-logit))*100,.5,99.5);
+ const elapsed=15-a.mins;
+ let p11;
+ if(elapsed>=11)p11=pSettle;
+ else{const frac=clamp((11-elapsed)/Math.max(a.mins,.1),.1,1);
+  p11=clamp((1-Math.pow(1-pSettle/100,frac))*100,.5,99.5)}
+ const level=p11>=55?'Severe':p11>=40?'High':p11>=25?'Watch':'Low';
+ const ask=flipSide==='UP'?a.yesAsk:a.noAsk;
+ let value=null;
+ if(ask!=null&&ask>0){const fee=7*ask*(1-ask);
+  value={ask:ask*100,fair:pSettle,max:pSettle-fee-5,ev:pSettle-ask*100-fee,
+   low:ask*100<=35,window:(pSettle-ask*100-fee)>0&&ask*100<=45}}
+ const causes=F.filter(f=>f.avail&&f.pts>.03).sort((x,y)=>y.pts-x.pts).slice(0,3)
+  .map(f=>f.name.toLowerCase());
+ const unavailable=F.filter(f=>!f.avail).map(f=>f.name);
+ return{flipSide,p11,pSettle,level,shift,base:a.flip,factors:F,causes,unavailable,value,elapsed};
+}
+/* Flip Radar local evidence: checkpoint snapshots + outcomes.
+   Device-local only, never merged into any record headline. */
+function loadFlipRadar(){return store.get('orbFlipRadarV1',{windows:{},graded:[]})}
+function flipRadarTick(c,now){if(!c.ready||!c.flipRadar)return;
+ const fr=loadFlipRadar();let changed=false;const k=c.w.key,elapsed=15-c.mins;
+ if(!fr.windows[k]){fr.windows[k]={key:k,start:c.w.start,label:c.w.label,target:c.target,snaps:{}};changed=true}
+ const win=fr.windows[k];
+ for(const m of[1,3,5,7,11]){if(elapsed>=m&&!win.snaps[m]){
+  win.snaps[m]={t:now,minute:m,side:c.side,conf:+c.conf.toFixed(1),
+   p11:+c.flipRadar.p11.toFixed(1),pSettle:+c.flipRadar.pSettle.toFixed(1),
+   level:c.flipRadar.level,flipSide:c.flipRadar.flipSide,
+   ask:c.flipRadar.value?+c.flipRadar.value.ask.toFixed(1):null,
+   causes:c.flipRadar.causes};changed=true}}
+ /* grade closed windows from the archive settled side (device estimate,
+    labeled as such) once the archive has graded them */
+ const rec=loadRecord();
+ for(const key of Object.keys(fr.windows)){const w2=fr.windows[key];
+  if(w2.graded||+key+900000>now)continue;
+  const arch=rec.windows[key];
+  if(arch&&arch.graded&&arch.settled){w2.graded=true;w2.settled=arch.settled;
+   w2.gradeSource='device archive settled side (estimate)';
+   const snap11=w2.snaps[11];
+   for(const m of Object.keys(w2.snaps)){const sn=w2.snaps[m];
+    sn.flipSettled=arch.settled!==sn.side;
+    sn.flipBy11=(+m<11&&snap11)?snap11.side!==sn.side:null}
+   fr.graded.push(w2);changed=true}}
+ const keys=Object.keys(fr.windows).sort();
+ if(keys.length>240){for(const key of keys.slice(0,keys.length-240))
+  if(fr.windows[key].graded)delete fr.windows[key];changed=true}
+ if(fr.graded.length>240)fr.graded=fr.graded.slice(-240);
+ if(changed)store.set('orbFlipRadarV1',fr);
+ return fr}
+function flipRadarEvidence(){
+ const fr=loadFlipRadar();const snaps=[];
+ for(const w of fr.graded||[])for(const m of Object.keys(w.snaps||{}))
+  snaps.push(w.snaps[m]);
+ const settle=snaps.filter(x=>x.flipSettled!=null);
+ const by11=snaps.filter(x=>x.flipBy11!=null);
+ if(!settle.length)return 'collecting — checkpoint snapshots log locally, grade after close';
+ const brier=(list,f,out)=>list.reduce((a,x)=>a+Math.pow(f(x)/100-(out(x)?1:0),2),0)/list.length;
+ const buckets=[[0,25],[25,40],[40,55],[55,101]].map(([lo,hi])=>{
+  const b=settle.filter(x=>x.pSettle>=lo&&x.pSettle<hi);
+  return b.length?lo+'–'+Math.min(hi,100)+'%: '+b.filter(x=>x.flipSettled).length+'/'+b.length:null
+ }).filter(Boolean).join(' · ');
+ return settle.length+' graded snapshots · Brier settlement '+brier(settle,x=>x.pSettle,x=>x.flipSettled).toFixed(3)
+  +(by11.length?' · Brier by-11 '+brier(by11,x=>x.p11,x=>x.flipBy11).toFixed(3)+' (n='+by11.length+')':'')
+  +(buckets?' · calibration '+buckets:'')+' · device estimate grading';
+}
 /* ---- the Orb read: market-blind end-price forecast ---- */
 function compute(now){
  const w=windowInfo(now),mins=Math.max(0,(w.end-now)/60000),spot=S.spot;
@@ -646,7 +862,10 @@ function compute(now){
  const yesAsk=mkt?parseFloat(mkt.yes_ask_dollars||0):null,noAsk=mkt?parseFloat(mkt.no_ask_dollars||0):null;
  const yesBid=mkt?parseFloat(mkt.yes_bid_dollars||0):null;
  const mktUp=(yesBid>0&&yesAsk>0)?(yesBid+yesAsk)/2*100:(yesAsk>0?yesAsk*100:null);
- return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,
+ const flipRadar=flipRadarCalc({side,conf,flip,dist,z,spread,mins,spot,target,cs,closes,r,e9,
+  tape:S.tape,cb:S.cb,kr:S.kr,depth:S.depth,depthPrev:S.depthPrev,deriv:S.deriv,
+  news:S.news,newsShadow,yesAsk,noAsk});
+ return{w,mins,ready:true,spot,target,targetSrc:tg.src,dist,z,spread,sig,pUp,side,conf,flip,median,cone50,cone80,flipRadar,
   touch,agree,disagree,oppNames,parts,chartAdj,r,e9,e21,vwap,er,regime,rug,rugLevel,rugParts,decay,sigAge,
   state,reason,grade,stale,yesAsk,noAsk,mktUp,wicks,xchg,penalty,newsShadow};
 }
@@ -799,6 +1018,7 @@ function paintRecord(rec,st){
   ['Archive win %',st.pct==null?'—':fmtPct(st.pct)],['Archive streak',st.streak?st.streak+(st.streakRight?' right':' wrong'):'—'],
   ['Archive $5 book (ask known only)',st.bookN?sgn$(st.book)+' paper · '+st.bw+'W–'+st.bl+'L':'no asks recorded yet'],
   ['Not recorded','windows never opened here and not in the Space import are not counted'],
+  ['📡 Flip Radar shadow evidence',flipRadarEvidence()],
   ['📰 News shadow evidence',(()=>{const sg=st.g.filter(x=>x.shadowConf!=null);
     if(!sg.length)return 'collecting — shadow logged from now on';
     const brier=(f)=>sg.reduce((a,x)=>a+Math.pow(f(x)/100-(x.right?1:0),2),0)/sg.length;
@@ -829,7 +1049,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   $('windowlabel').textContent=c.w.label+' window · '+c.mins.toFixed(1)+'m left';
   if(c.spot)$('spot').textContent=fmt$(c.spot);
   const rec0=loadRecord();paintRecord(rec0,recordStats(rec0));return;}
- const rec=recordTick(c,now),st=recordStats(rec);
+ const rec=recordTick(c,now),st=recordStats(rec);flipRadarTick(c,now);
  const qz=qzUpdate(c,now); /* display overlay only */
  const sideArrow=c.side==='UP'?'▲':'▼';
  if(qz.active){$('stSide').textContent='🤫 OBSERVING';$('stSide').className='side amb';
@@ -876,6 +1096,24 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  np.setAttribute('aria-label','News context shadow '+ns.level+', '+ns.score+' out of 100. Would downgrade confidence by '+ns.downgrade+' points to '+fmtPct(ns.shadowConf)+'. Shadow only, not applied to the live call, never picks a direction. Tap for details.');
  $('newsdetail').innerHTML=ns.parts.map(p=>'<div><b>'+p[0]+' '+Math.round(p[1])+'/'+p[2]+'</b> — '+String(p[3]).replace(/</g,'&lt;')+'</div>').join('')
   +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+' unchanged. News can only downgrade confidence toward 50% in this test — it never chooses UP or DOWN, never flips the side, and unavailable feeds score 0.</div>';
+ /* Flip Radar shadow pill: early flip probability, NOT applied */
+ const frd=c.flipRadar,fp=$('flippill');
+ fp.className=frd.level==='Low'?'':frd.level.toLowerCase();
+ fp.textContent='📡 Flip Radar (shadow): '+frd.level+' · '+fmtPct(frd.p11)+' flip '+c.side+'→'+frd.flipSide+' by minute 11 · '+fmtPct(frd.pSettle)+' by settlement'
+  +(frd.value?' · '+frd.flipSide+' ask '+frd.value.ask.toFixed(1)+'¢'+(frd.value.window?' · value window':''):' · ask unavailable')
+  +' · not applied ▾';
+ fp.setAttribute('aria-label','Flip Radar shadow '+frd.level+'. '+fmtPct(frd.p11)+' chance of flip from '+c.side+' to '+frd.flipSide+' by minute 11, '+fmtPct(frd.pSettle)+' by settlement. Shadow only, not applied to the live call. Tap for details.');
+ $('flipdetail').innerHTML=
+  '<div><b>Flip '+c.side+' → '+frd.flipSide+'</b> · by minute 11 <b>'+fmtPct(frd.p11)+'</b> · by settlement <b>'+fmtPct(frd.pSettle)+'</b> · level <b>'+frd.level+'</b></div>'
+  +'<div>Live flip risk anchor '+fmtPct(frd.base)+' · leading-indicator shift '+(frd.shift>=0?'+':'')+frd.shift.toFixed(2)+' logit (capped)</div>'
+  +(frd.causes.length?'<div>Main causes: '+frd.causes.join(' · ')+'</div>':'<div>No strong early-flip causes right now.</div>')
+  +(frd.value?'<div>'+frd.flipSide+' ask '+frd.value.ask.toFixed(1)+'¢ · radar fair '+frd.value.fair.toFixed(1)+'¢ · max pay '+frd.value.max.toFixed(1)+'¢ · EV after fees '+(frd.value.ev>=0?'+':'')+frd.value.ev.toFixed(1)+'¢'+(frd.value.low?' · low ask':'')+(frd.value.window?' · <b>value window (paper)</b>':'')+'</div>'
+    :'<div>'+frd.flipSide+' ask unavailable — value not guessed.</div>')
+  +frd.factors.map(f=>'<div><b>'+f.name+'</b> — '+String(f.detail).replace(/</g,'&lt;')+(f.avail?'':' · unavailable, scored 0')+'</div>').join('')
+  +'<div style="margin-top:6px">Shadow only: live '+fmtPct(c.conf)+' '+c.side+', forecast, PAPER call, and canonical server record unchanged. Checkpoint snapshots log on this device and grade after close for Brier/calibration evidence.</div>';
+ if((frd.level==='High'||frd.level==='Severe')&&S.flipAnnounced[c.w.key]!==frd.level){
+  S.flipAnnounced[c.w.key]=frd.level;
+  announce('Flip Radar '+frd.level+': '+fmtPct(frd.p11)+' flip to '+frd.flipSide+' by minute 11. Shadow only.')}
  /* gauges */
  const arcLen=408;$('gaugearc').setAttribute('stroke-dasharray',(arcLen*c.conf/100)+' 999');
  const ang=Math.PI*(1-c.conf/100);
@@ -916,7 +1154,8 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
   ['Disagreement',c.disagree+'%'],['Signal age / decay',c.sigAge.toFixed(1)+'m / −'+c.decay.toFixed(1)+' pts'],
   ['Target wicks this window',String(c.wicks)],['Cross-exchange gap',c.xchg==null?'—':'$'+c.xchg.toFixed(2)],
   ['Feed',live?'LIVE · '+S.spotSrc:'DELAYED — never locks stale'],
-  ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)']]);
+  ['📰 News context (shadow)',ns.level+' · '+ns.score+'/100 · would −'+ns.downgrade+' pts → '+fmtPct(ns.shadowConf)+' (not applied)'],
+  ['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' by minute 11 · '+fmtPct(c.flipRadar.pSettle)+' by settlement → '+c.flipRadar.flipSide+' (not applied)']]);
  const warns=[];
  if(qz.active)warns.push(['🤫 Quiet zone','observing inside $'+QZSET.amount+' — no call until breakaway']);
  if(c.rug>=30)warns.push(['🧶 Rug risk',c.rugLevel+' '+c.rug+'/100']);
@@ -924,6 +1163,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  if(c.disagree>=30)warns.push(['⚠️ Disagreement',c.disagree+'% — '+c.oppNames.slice(0,2).join(', ')]);
  if(c.regime==='CHOP')warns.push(['⚠️ Chop regime','trend signals weak here']);
  if(c.stale)warns.push(['⚠️ Stale feed','waiting for fresh spot']);
+ if(c.flipRadar.level==='High'||c.flipRadar.level==='Severe')warns.push(['📡 Flip Radar (shadow)',c.flipRadar.level+' · '+fmtPct(c.flipRadar.p11)+' flip to '+c.flipRadar.flipSide+' by minute 11'+(c.flipRadar.causes.length?' · '+c.flipRadar.causes.join(', '):'')+' — not applied']);
  if(ns.score>=30)warns.push(['📰 News context (shadow)',ns.level+' '+ns.score+'/100 — would −'+ns.downgrade+' pts, not applied']);
  if(up&&c.side==='UP'&&!up.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
  if(dn&&c.side==='DOWN'&&!dn.ok)warns.push(['⚠️ Bad price','ask above max — read ≠ trade']);
@@ -941,6 +1181,7 @@ function render(){if(document.hidden)return;const now=Date.now();const c=compute
  setRows('healthrows',[['Spot feed',live?'LIVE · '+S.spotSrc:'DELAYED'],['Candles',S.candles.length+' one-minute'],
   ['Tape',S.tape?S.tape.n+' trades':'—'],['Market feed',S.feed?'connected · exact Kalshi floor_strike':'not connected — no target, no call'],
   ['📰 News shadow feeds',ns.avail+'/3 live (macro, sentiment, liquidations) · ETF unavailable'],
+  ['📡 Flip Radar feeds',(S.depth?'depth live':'depth unavailable')+' · '+(S.deriv?'funding/OI live':'funding/OI unavailable')+(c.flipRadar.unavailable.length?' · unavailable: '+c.flipRadar.unavailable.join(', '):'')],
   ['🌐 Server record feed',serverFeedLine()],['Errors on device',String(S.errs.length)]]);
  if(c.state==='LOCKED'&&S.lastState!=='LOCKED'){announce('Locked '+c.side+' '+fmtPct(c.conf));
   if(S.haptics&&navigator.vibrate)navigator.vibrate([60,40,60])}
@@ -959,7 +1200,7 @@ function drawPrice(cv,c,cone){const s=setupCanvas(cv);if(!s)return;const{x,w,h}=
  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.12||10;lo-=pad;hi+=pad;
  const X=i=>10+(w-86)*i/(cs.length+8),Y=v=>12+(h-42)*(1-(v-lo)/(hi-lo));
  x.clearRect(0,0,w,h);
- x.font='11px sans-serif';for(let gi=0;gi<=4;gi++){const gv=lo+(hi-lo)*gi/4,gy=Y(gv);
+ x.font='11px "JetBrains Mono",monospace';for(let gi=0;gi<=4;gi++){const gv=lo+(hi-lo)*gi/4,gy=Y(gv);
   x.strokeStyle=hexA(T.acc,.16);x.lineWidth=1;x.beginPath();x.moveTo(0,gy);x.lineTo(w-72,gy);x.stroke();
   x.fillStyle=T.mut;x.fillText('$'+Math.round(gv).toLocaleString(),w-68,gy+4)}
  if(cone){const x0=X(cs.length-1),x1=X(cs.length+7);
@@ -967,18 +1208,18 @@ function drawPrice(cv,c,cone){const s=setupCanvas(cv);if(!s)return;const{x,w,h}=
   x.fillStyle=hexA(T.vio,.36);x.beginPath();x.moveTo(x0,Y(c.spot));x.lineTo(x1,Y(c.cone50[1]));x.lineTo(x1,Y(c.cone50[0]));x.closePath();x.fill();
   x.strokeStyle=T.acc;x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(x0,Y(c.spot));x.lineTo(x1,Y(c.median));x.stroke();x.setLineDash([]);
   x.fillStyle=T.acc;x.beginPath();x.arc(x1,Y(c.median),6,0,7);x.fill();
-  x.font='bold 12px sans-serif';x.fillText('forecast end',Math.max(8,x1-92),Math.max(16,Y(c.median)-12));
+  x.font='700 12px "JetBrains Mono",monospace';x.fillText('forecast end',Math.max(8,x1-92),Math.max(16,Y(c.median)-12));
   x.fillStyle=T.mut;x.fillText('80% cone',Math.max(8,x1-64),Math.max(16,Y(c.cone80[1])-6));
   x.fillText('50%',Math.max(8,x1-34),Math.min(h-24,Y(c.cone50[0])+16));
-  x.fillStyle=T.mut;x.font='11px sans-serif';x.fillText('now',x0-10,h-8);x.fillText('close',x1-14,h-8)}
+  x.fillStyle=T.mut;x.font='11px "JetBrains Mono",monospace';x.fillText('now',x0-10,h-8);x.fillText('close',x1-14,h-8)}
  x.strokeStyle=T.amb;x.setLineDash([7,6]);x.lineWidth=2;x.beginPath();x.moveTo(0,Y(c.target));x.lineTo(w,Y(c.target));x.stroke();x.setLineDash([]);
- x.fillStyle=T.amb;x.font='bold 12px sans-serif';x.fillText('target '+fmt$(c.target),12,Y(c.target)-6);
+ x.fillStyle=T.amb;x.font='700 12px "JetBrains Mono",monospace';x.fillText('target '+fmt$(c.target),12,Y(c.target)-6);
  x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=6;x.lineJoin='round';x.beginPath();
  cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
  x.strokeStyle=T.ink;x.lineWidth=3;x.beginPath();
  cs.forEach((k,i)=>i?x.lineTo(X(i),Y(k.c)):x.moveTo(X(i),Y(k.c)));x.stroke();
  x.fillStyle=T.ink;x.beginPath();x.arc(X(cs.length-1),Y(c.spot),5,0,7);x.fill();
- x.font='bold 13px sans-serif';x.fillText(fmt$(c.spot),Math.min(w-180,Math.max(8,X(cs.length-1)-96)),Y(c.spot)-10)}
+ x.font='700 13px "JetBrains Mono",monospace';x.fillText(fmt$(c.spot),Math.min(w-180,Math.max(8,X(cs.length-1)-96)),Y(c.spot)-10)}
 function drawRsi(){const cv=$('rsiChart');const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s,T=themeColors();
  const closes=S.candles.map(c=>c.c);const pts=[];for(let i=15;i<closes.length;i++){const r=rsi(closes.slice(0,i+1));if(r!=null)pts.push(r)}
  x.clearRect(0,0,w,h);if(pts.length<3)return;
@@ -987,17 +1228,17 @@ function drawRsi(){const cv=$('rsiChart');const s=setupCanvas(cv);if(!s)return;c
  x.strokeStyle=T.grn;x.beginPath();x.moveTo(0,Y(30));x.lineTo(w,Y(30));x.stroke();x.setLineDash([]);
  x.strokeStyle=T.acc;x.lineWidth=3;x.beginPath();
  pts.slice(-60).forEach((v,i,a)=>{const px=8+(w-16)*i/(a.length-1);i?x.lineTo(px,Y(v)):x.moveTo(px,Y(v))});x.stroke();
- x.fillStyle=T.acc;x.font='bold 13px sans-serif';x.fillText('RSI '+pts[pts.length-1].toFixed(1),12,20)}
+ x.fillStyle=T.acc;x.font='700 13px "JetBrains Mono",monospace';x.fillText('RSI '+pts[pts.length-1].toFixed(1),12,20)}
 function drawSpark(st){const cv=$('spark');const s=setupCanvas(cv);if(!s)return;const{x,w,h}=s,T=themeColors();x.clearRect(0,0,w,h);
  x.strokeStyle=T.acc;x.setLineDash([5,5]);x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();x.setLineDash([]);
- if(!st.g.length){x.fillStyle=T.mut;x.font='13px sans-serif';x.fillText('Win % sparkline appears after first graded window',12,h/2-10);return}
+ if(!st.g.length){x.fillStyle=T.mut;x.font='13px "JetBrains Mono",monospace';x.fillText('Win % sparkline appears after first graded window',12,h/2-10);return}
  let r=0;const pts=st.g.map((g,i)=>{if(g.right)r++;return r/(i+1)*100});
  x.strokeStyle=T.grn;x.lineWidth=3;x.beginPath();
  pts.forEach((v,i)=>{const px=8+(w-16)*(pts.length===1?.5:i/(pts.length-1)),py=8+(h-16)*(1-v/100);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
  pts.forEach((v,i)=>{const px=8+(w-16)*(pts.length===1?.5:i/(pts.length-1)),py=8+(h-16)*(1-v/100);
   x.fillStyle=st.g[i].right?T.grn:T.red;x.beginPath();x.arc(px,py,4,0,7);x.fill()});
- x.fillStyle=T.mut;x.font='11px sans-serif';x.fillText('50%',w-38,h/2-6);
- x.fillStyle=T.grn;x.font='bold 13px sans-serif';x.fillText(fmtPct(pts[pts.length-1]),12,20)}
+ x.fillStyle=T.mut;x.font='11px "JetBrains Mono",monospace';x.fillText('50%',w-38,h/2-6);
+ x.fillStyle=T.grn;x.font='700 13px "JetBrains Mono",monospace';x.fillText(fmtPct(pts[pts.length-1]),12,20)}
 function drawCharts(c,st){if($('tab-chart').classList.contains('on')){drawPrice($('mainChart'),c,true);drawRsi()}
  if(!$('fullwrap').hidden&&$('sec-charts').open)drawPrice($('coneChart'),c,true);
  if($('tab-record').classList.contains('on'))drawSpark(st)}
@@ -1060,6 +1301,8 @@ document.querySelectorAll('details.card').forEach(d=>{if(openState[d.id]!=null)d
  d.addEventListener('toggle',()=>{openState[d.id]=d.open;store.set('orbFullOpen',openState);render()})});
 $('rugpill').onclick=()=>{const d=$('rugdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('rugpill').setAttribute('aria-expanded',open)};
+$('flippill').onclick=()=>{const d=$('flipdetail');const open=d.style.display!=='block';
+ d.style.display=open?'block':'none';$('flippill').setAttribute('aria-expanded',open)};
 $('newspill').onclick=()=>{const d=$('newsdetail');const open=d.style.display!=='block';
  d.style.display=open?'block':'none';$('newspill').setAttribute('aria-expanded',open)};
 function toggleBtn(id,key,apply){const b=$(id);const paint=v=>{b.textContent=v?'On':'Off';b.setAttribute('aria-pressed',v)};
@@ -1077,11 +1320,11 @@ $('feedclear').onclick=()=>{S.feed='';$('feedurl').value='';store.set('orbFeed',
  $('feedstatus').textContent='No market feed — no target, no call.';render()};
 $('errclear').onclick=()=>{S.errs=[];store.set('orbErrs',[]);render();toast('Error log cleared')};
 $('errcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.errs,null,2));toast('Error log copied')}catch(e){toast('Copy unavailable')}};
-$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify(loadRecord(),null,2)],{type:'application/json'});
+$('exportbtn').onclick=()=>{const blob=new Blob([JSON.stringify({record:loadRecord(),flipRadar:loadFlipRadar()},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-orb-record.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* share card v2 */
-async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live feed');return}
+async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live feed');return}try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
  const rec=loadRecord(),st=recordStats(rec);
  const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const x=cv.getContext('2d');
  const T=themeColors();const bg=x.createLinearGradient(0,0,0,1350);bg.addColorStop(0,T.bg2);bg.addColorStop(1,T.bg);
@@ -1093,20 +1336,20 @@ async function shareCard(){const c=S.last;if(!c||!c.ready){toast('Wait for live 
  const arcG=x.createLinearGradient(208,470,872,470);arcG.addColorStop(0,T.orbe);arcG.addColorStop(.6,T.acc);arcG.addColorStop(1,T.orbb);
  x.strokeStyle=arcG;x.lineCap='round';x.beginPath();x.arc(540,470,332,Math.PI,Math.PI+Math.PI*c.conf/100);x.stroke();x.lineCap='butt';
  x.textAlign='center';x.fillStyle=T.ink;
- x.font='900 64px Georgia,serif';x.fillText('THE ORB',540,120);
- x.font='34px sans-serif';x.fillStyle=T.mut;x.fillText('BTC 15-Minute Analyzer · paper only',540,172);
- x.fillStyle='#fff';x.font='900 150px sans-serif';x.fillText(fmtPct(c.conf),540,530);
- x.font='900 52px sans-serif';x.fillText((c.side==='UP'?'▲ UP':'▼ DOWN')+' · '+(QZ.active?'OBSERVING':c.state),540,610);
- x.fillStyle=T.ink;x.font='700 56px Georgia,serif';x.fillText('End ≈ '+fmt$(c.median),540,900);
- x.font='36px sans-serif';x.fillStyle=T.mut;
+ x.font='800 64px Orbitron,"JetBrains Mono",monospace';x.fillText('THE ORB',540,120);
+ x.font='34px "JetBrains Mono",monospace';x.fillStyle=T.mut;x.fillText('BTC 15-Minute Analyzer · paper only',540,172);
+ x.fillStyle='#fff';x.font='800 150px "JetBrains Mono",monospace';x.fillText(fmtPct(c.conf),540,530);
+ x.font='800 52px Orbitron,"JetBrains Mono",monospace';x.fillText((c.side==='UP'?'▲ UP':'▼ DOWN')+' · '+(QZ.active?'OBSERVING':c.state),540,610);
+ x.fillStyle=T.ink;x.font='800 56px "JetBrains Mono",monospace';x.fillText('End ≈ '+fmt$(c.median),540,900);
+ x.font='36px "JetBrains Mono",monospace';x.fillStyle=T.mut;
  x.fillText('50% cone '+fmt$(c.cone50[0])+' \u2013 '+fmt$(c.cone50[1]),540,950);
  x.fillText('80% cone '+fmt$(c.cone80[0])+' \u2013 '+fmt$(c.cone80[1]),540,1000);
  x.fillText('Flip risk '+fmtPct(c.flip)+' \u00b7 grade '+c.grade+' \u00b7 '+c.w.label,540,1050);
  if(S.tape){const bw=Math.round(560*S.tape.buy);x.fillStyle=T.grn;x.fillRect(260,1080,bw,22);
-  x.fillStyle=T.red;x.fillRect(260+bw,1080,560-bw,22);x.fillStyle=T.mut;x.font='30px sans-serif';
+  x.fillStyle=T.red;x.fillRect(260+bw,1080,560-bw,22);x.fillStyle=T.mut;x.font='30px "JetBrains Mono",monospace';
   x.fillText('Buyers '+Math.round(S.tape.buy*100)+'% \u00b7 Sellers '+Math.round((1-S.tape.buy)*100)+'%',540,1145)}
- if(c.rug>=30){x.fillStyle='#fda4af';x.font='700 34px sans-serif';x.fillText('\uD83E\uDDF6 Rug risk '+c.rugLevel+' '+c.rug+'/100 \u00b7 not locked',540,1200)}
- x.fillStyle=T.mut;x.font='36px sans-serif';
+ if(c.rug>=30){x.fillStyle='#fda4af';x.font='700 34px "JetBrains Mono",monospace';x.fillText('\uD83E\uDDF6 Rug risk '+c.rugLevel+' '+c.rug+'/100 \u00b7 not locked',540,1200)}
+ x.fillStyle=T.mut;x.font='36px "JetBrains Mono",monospace';
  x.fillText('Server record '+serverRecordLine()+(c.mktUp!=null?' \u00b7 divergence '+((c.pUp*100-c.mktUp)>=0?'+':'')+(c.pUp*100-c.mktUp).toFixed(1)+' pts':''),540,1260);
  x.fillText('Predicts the end. Guarantees nothing.',540,1315);
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
@@ -1163,12 +1406,14 @@ addEventListener('resize',()=>render());
 /* ---- init: always live, always updating ---- */
 setTheme(S.theme);setMode(S.mode);setView(S.view);
 wsCoinbase();wsKraken();refreshAll();
-setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
+setInterval(()=>{if(!document.hidden)render()},250);const orbResumeRefresh=()=>{if(document.hidden)return;render();pollSpot(true);pollMarket();pollTape();pollCandles();pollDepth();pollDeriv();};document.addEventListener('visibilitychange',orbResumeRefresh);addEventListener('online',orbResumeRefresh);addEventListener('pageshow',orbResumeRefresh);
 setInterval(()=>{if(!document.hidden)pollSpot()},1000);
 setInterval(()=>{if(!document.hidden)pollMarket()},2500);
 setInterval(()=>{if(!document.hidden)pollTape()},5000);
 setInterval(()=>{if(!document.hidden)pollCandles()},15000);
 setInterval(()=>{if(!document.hidden)pollNews()},300000);
+setInterval(()=>{if(!document.hidden)pollDepth()},5000);
+setInterval(()=>{if(!document.hidden)pollDeriv()},60000);
 /* ---- canonical server settlement record (owner direction 2026-12-25) ----
    Headline everywhere. Archive (device + Space import) stays secondary,
    preserved, never merged/rewritten/backfilled into this. */
