@@ -1,8 +1,12 @@
 'use strict';
-const CACHE='the-orb-v30';
+const CACHE='the-orb-v31';
+/* Audit v59: CacheStorage is origin-wide and this origin is shared
+   with sibling apps. Activation cleanup deletes ONLY this app's own
+   obsolete caches (prefix allowlist), never sibling caches. */
+const OWN_CACHE_PREFIXES = ['the-orb-'];
 const SHELL=['./','index.html','orb.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&OWN_CACHE_PREFIXES.some(p=>k.startsWith(p))).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const url=new URL(e.request.url);
  if(url.origin!==location.origin)return;
  if(!SHELL.some(u=>url.pathname.endsWith(u.replace('./','/'))||url.pathname.endsWith('/')))return;
